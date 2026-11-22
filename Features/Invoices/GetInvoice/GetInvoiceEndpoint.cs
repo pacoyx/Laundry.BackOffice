@@ -50,7 +50,8 @@ public static class GetInvoiceEndpoint
                 invoice.Payments.Select(p => new InvoicePaymentResponse(
                     p.Id, p.InvoiceId, p.PaymentMethodId, p.PaymentMethod.Name, p.PaymentDate,
                     p.Amount, p.OperationNumber, p.Observation, p.CollectionSheetId
-                )).ToList()
+                )).ToList(),
+                invoice.IsIgvUnaffected
             );
 
             return Results.Ok(new ApiResponse<InvoiceResponse>

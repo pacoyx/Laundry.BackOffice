@@ -12,7 +12,8 @@ public record CreateInvoiceRequest(
     string TypePayment,
     int DaysCredit,
     string? Notes,
-    List<CreateInvoiceDetailRequest> Details
+    List<CreateInvoiceDetailRequest> Details,
+    bool IsIgvUnaffected = false
 );
 
 public record CreateInvoiceDetailRequest(
@@ -35,5 +36,6 @@ public record CreateInvoiceResponse(
     string PaymentMethod,
     string TypePayment,
     int DaysCredit,
-    InvoiceStatus Status
+    InvoiceStatus Status,
+    bool IsIgvUnaffected
 );

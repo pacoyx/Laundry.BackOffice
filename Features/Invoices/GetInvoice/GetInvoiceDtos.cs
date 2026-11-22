@@ -31,5 +31,6 @@ public record InvoiceResponse(
     InvoiceStatus Status,
     string? Notes,
     List<InvoiceDetailItemResponse> Details,
-    List<InvoicePaymentResponse> Payments
+    List<InvoicePaymentResponse> Payments,
+    bool IsIgvUnaffected
 );

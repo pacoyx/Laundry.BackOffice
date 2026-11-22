@@ -47,6 +47,8 @@ public class Invoice
 
     public bool HasDetraction { get; set; }
 
+    public bool IsIgvUnaffected { get; set; } = false;
+
     public decimal? DetractionPercent { get; set; }
 
     public decimal? DetractionAmount { get; set; }

@@ -88,7 +88,8 @@ public static class ConfirmImportInvoiceXmlEndpoint
                     invoice.PaymentMethod,
                     invoice.TypePayment,
                     invoice.DaysCredit,
-                    invoice.Status)
+                    invoice.Status,
+                    invoice.IsIgvUnaffected)
             };
 
             return Results.Created($"/api/invoices/{invoice.Id}", response);

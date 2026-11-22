@@ -204,7 +204,7 @@ public class InvoicePdfDocument : IDocument
                 AddTotalLine(col, "Descuentos", 0, currencySymbol);
                 AddTotalLine(col, "Valor Venta", _invoice.SubTotal, currencySymbol);
                 AddTotalLine(col, "ISC", 0, currencySymbol);
-                AddTotalLine(col, "IGV", _invoice.Igv, currencySymbol);
+                AddTotalLine(col, _invoice.IsIgvUnaffected ? "IGV (Inafecto)" : "IGV", _invoice.Igv, currencySymbol);
                 AddTotalLine(col, "ICBPER", 0, currencySymbol);
                 AddTotalLine(col, "Otros Cargos", 0, currencySymbol);
                 AddTotalLine(col, "Otros Tributos", 0, currencySymbol);

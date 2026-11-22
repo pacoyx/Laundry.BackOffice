@@ -23,8 +23,9 @@ public static class NubeFactRequestMapper
         Invoice invoice, int tipoDeComprobante, decimal igvRate, IReadOnlyDictionary<int, Product> products)
     {
         var customer = invoice.Customer;
+        var unaffected = invoice.IsIgvUnaffected;
 
-        return new NubeFactInvoiceRequest
+        var request = new NubeFactInvoiceRequest
         {
             TipoDeComprobante = tipoDeComprobante,
             Serie = invoice.Serie,
@@ -44,7 +45,39 @@ public static class NubeFactRequestMapper
             TotalIgv = (double)invoice.Igv,
             Total = (double)invoice.Total,
             Observaciones = invoice.Notes ?? string.Empty,
-            Items = invoice.Details.Select(d => BuildItem(d, igvRate, products)).ToList()
+            Items = invoice.Details
+                .Select(d => unaffected ? BuildUnaffectedItem(d, products) : BuildItem(d, igvRate, products))
+                .ToList()
+        };
+
+        if (unaffected)
+        {
+            // Operacion inafecta: todo el subtotal va a total_inafecta y no hay IGV.
+            request.TotalGravada = 0;
+            request.TotalInafecta = (double)invoice.SubTotal;
+            request.TotalIgv = 0;
+            request.Total = (double)invoice.Total;
+        }
+
+        return request;
+    }
+
+    private static NubeFactItem BuildUnaffectedItem(InvoiceDetail detail, IReadOnlyDictionary<int, Product> products)
+    {
+        var codeSunat = products.TryGetValue(detail.ProductId, out var product) ? product.UnitMeasurement?.CodeSunat : null;
+
+        return new NubeFactItem
+        {
+            UnidadDeMedida = string.IsNullOrWhiteSpace(codeSunat) ? "NIU" : codeSunat,
+            Codigo = detail.ProductId.ToString(),
+            Descripcion = detail.Description,
+            Cantidad = (double)detail.Quantity,
+            ValorUnitario = (double)detail.UnitPrice,
+            PrecioUnitario = (double)detail.UnitPrice,
+            TipoDeIgv = 9, // Inafecto - Operacion Onerosa
+            Subtotal = (double)detail.Total,
+            Igv = 0,
+            Total = (double)detail.Total
         };
     }
 

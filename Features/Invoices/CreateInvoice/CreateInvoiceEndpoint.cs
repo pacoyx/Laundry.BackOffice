@@ -46,7 +46,7 @@ public static class CreateInvoiceEndpoint
             }).ToList();
 
             var subTotal = details.Sum(d => d.Total);
-            var igv = Math.Round(subTotal * invoiceSettings.Value.IgvRate, 2);
+            var igv = request.IsIgvUnaffected ? 0m : Math.Round(subTotal * invoiceSettings.Value.IgvRate, 2);
             var total = subTotal + igv;
 
             var invoice = new Invoice
@@ -64,6 +64,7 @@ public static class CreateInvoiceEndpoint
                 TypePayment = request.TypePayment,
                 DaysCredit = request.DaysCredit,
                 Notes = request.Notes,
+                IsIgvUnaffected = request.IsIgvUnaffected,
                 SubTotal = subTotal,
                 Igv = igv,
                 Total = total,
@@ -108,7 +109,8 @@ public static class CreateInvoiceEndpoint
                     invoice.PaymentMethod,
                     invoice.TypePayment,
                     invoice.DaysCredit,
-                    invoice.Status)
+                    invoice.Status,
+                    invoice.IsIgvUnaffected)
             };
 
             return Results.Created($"/api/invoices/{invoice.Id}", response);
