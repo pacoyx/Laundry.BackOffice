@@ -26,7 +26,10 @@ public class GetCompaniesService : IGetCompaniesService
             c.Logo ?? string.Empty,
             c.Facebook ?? string.Empty,
             c.Twitter ?? string.Empty,
-            c.Instagram ?? string.Empty
+            c.Instagram ?? string.Empty,
+            c.TicketSchedule ?? string.Empty,
+            c.TicketLegalText ?? string.Empty,
+            c.TicketThanksMessage ?? string.Empty
         ));
     
     }

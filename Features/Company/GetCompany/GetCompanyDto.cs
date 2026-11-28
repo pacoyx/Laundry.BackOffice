@@ -6,5 +6,6 @@ public record GetCompanyDto(
     string Website, int UsuarioId,
     string NameCompany, string DocumentType,
     string NumberType, string Logo, string Facebook,
-    string Twitter, string Instagram
+    string Twitter, string Instagram,
+    string TicketSchedule, string TicketLegalText, string TicketThanksMessage
 );

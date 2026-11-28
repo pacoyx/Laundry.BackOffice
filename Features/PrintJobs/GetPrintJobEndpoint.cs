@@ -28,43 +28,11 @@ public static class GetPrintJobEndpoint
                     return Results.NotFound();
                 }
 
-                var workGuide = printJob.WorkGuideMain;
-                var customer = printJob.WorkGuideMain.Customer;
-
-                var response = new PrintJobResponse(
+                var response = PrintJobResponseMapper.Map(
+                    printJob.WorkGuideMain,
                     printJob.Id,
-                    workGuide.Id,
-                    workGuide.SerieGuia,
-                    workGuide.NumeroGuia,
-                    workGuide.FechaOperacion,
-                    workGuide.FechaHoraEntrega,
-                    workGuide.Customer != null
-                        ? $"{workGuide.Customer.FirtsName} {workGuide.Customer.LastName}"
-                        : string.Empty,
-                    workGuide.Customer!.Phone!,
-                    workGuide.Customer!.Address!,
-                    workGuide.TipoPago,
-                    workGuide.DescripcionPago,
-                    workGuide.Total,
-                    workGuide.Acuenta,
-                    workGuide.Saldo,
-                    workGuide.Observaciones,
-                    workGuide.MensajeAlertas,
                     printJob.PrinterId,
-                    workGuide.User != null ? workGuide.User.UserName : string.Empty,
-                    workGuide.TipoRecepcion =="D",
-                    printJob.PrintCopy > 0,
-                    workGuide.WorkGuideDetails.Select(d => new PrintJobDetailResponse(
-                        d.ProductId,
-                        d.Product != null ? d.Product.Name : string.Empty,
-                        d.Cant,
-                        d.Precio,
-                        d.Total,
-                        d.Observaciones,
-                        d.Ubicacion,
-                        d.Identificador
-                    )).ToList()
-                );
+                    printJob.PrintCopy > 0);
 
                 return Results.Ok(response);
             });

@@ -37,7 +37,10 @@ public static class GetCompanyEndpoint
                 company.Logo ?? string.Empty,
                 company.Facebook ?? string.Empty,
                 company.Twitter ?? string.Empty,
-                company.Instagram ?? string.Empty
+                company.Instagram ?? string.Empty,
+                company.TicketSchedule ?? string.Empty,
+                company.TicketLegalText ?? string.Empty,
+                company.TicketThanksMessage ?? string.Empty
             );
 
             var response = new ApiResponse<GetCompanyDto>()

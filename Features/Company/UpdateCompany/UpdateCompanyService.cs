@@ -26,10 +26,14 @@ public class UpdateCompanyService : IUpdateCompanyService
         company.WebSite = companyDto.Website;
         company.Status = companyDto.Status;
         company.UsuarioId = companyDto.usuarioId;
-        company.Logo = companyDto.Logo;
+        // El logo se gestiona solo con UploadCompanyLogo; el formulario de empresa no lo envía y
+        // asignarlo aquí lo borraba (quedaba null) en cada actualización.
         company.Facebook = companyDto.Facebook;
         company.Twitter = companyDto.Twitter;
         company.Instagram = companyDto.Instagram;
+        company.TicketSchedule = CompanyTicketText.Normalize(companyDto.TicketSchedule);
+        company.TicketLegalText = CompanyTicketText.Normalize(companyDto.TicketLegalText);
+        company.TicketThanksMessage = CompanyTicketText.Normalize(companyDto.TicketThanksMessage);
 
         await _context.SaveChangesAsync();
         return company;

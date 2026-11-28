@@ -33,4 +33,13 @@ public class Company
     [MaxLength(200)]
     public string? Instagram { get; set; }
 
+    // Textos del ticket / PDF de la guia de trabajo de Recepcion.
+    [MaxLength(200)]
+    public string? TicketSchedule { get; set; }
+    // Una linea legal por renglon (separadas por \n).
+    [MaxLength(1000)]
+    public string? TicketLegalText { get; set; }
+    [MaxLength(200)]
+    public string? TicketThanksMessage { get; set; }
+
 }

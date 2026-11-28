@@ -17,5 +17,6 @@ public static class WorkGuideMainEndpoints{
         group.MapReturnUnwashedClothes();
         group.MapPickUpItem();
         group.MapReprintWorkGuideMain();
+        group.MapGetWorkGuidePdf();
     }
 }

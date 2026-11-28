@@ -14,5 +14,6 @@ public record GetCompanyByUserResponseDto(
     string Facebook,
     string Twitter,
     string Instagram,
-    string Status
+    string Status,
+    string TicketSchedule, string TicketLegalText, string TicketThanksMessage
 );

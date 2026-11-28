@@ -38,7 +38,10 @@ public static class GetCompanyByUserEndpoint
                 company.Facebook ?? string.Empty,
                 company.Twitter ?? string.Empty,
                 company.Instagram ?? string.Empty,
-                company.Status                
+                company.Status,
+                company.TicketSchedule ?? string.Empty,
+                company.TicketLegalText ?? string.Empty,
+                company.TicketThanksMessage ?? string.Empty
             );
 
             var response = new ApiResponse<GetCompanyByUserResponseDto>()

@@ -27,6 +27,9 @@ public class CreateCompanyService : ICreateCompanyService
             Facebook = companyDto.Facebook,
             Twitter = companyDto.Twitter,
             Instagram = companyDto.Instagram,
+            TicketSchedule = CompanyTicketText.Normalize(companyDto.TicketSchedule),
+            TicketLegalText = CompanyTicketText.Normalize(companyDto.TicketLegalText),
+            TicketThanksMessage = CompanyTicketText.Normalize(companyDto.TicketThanksMessage),
         };
 
         await _context.Companies.AddAsync(company);

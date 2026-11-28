@@ -117,6 +117,7 @@ public static class ServicesDiExtensions
         services.AddScoped<IImageCompressor, SkiaImageCompressor>();
         services.AddSingleton<ISymmetricEncryptionService, AesSymmetricEncryptionService>();
         services.AddScoped<IPickupGuideReceiptPdfService, PickupGuideReceiptPdfService>();
+        services.AddScoped<IWorkGuidePdfService, WorkGuidePdfService>();
 
         services.AddScoped<IApplicationSeeder, AreaSeeder>();
         services.AddScoped<IApplicationSeeder, PositionSeeder>();
