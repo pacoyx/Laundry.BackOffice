@@ -6,6 +6,7 @@ public static class PurchaseInvoiceEndpoints
 
  
         group.MapCreatePurchaseInvoice();
+        group.MapCheckDuplicatePurchaseInvoice();
         group.MapGetPuchasesInvoice();
         group.MapRegisterPurchasePayment();
         group.MapGetPurchasePayments();

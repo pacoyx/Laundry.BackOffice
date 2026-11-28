@@ -23,6 +23,15 @@ public class CreatePurchaseInvoiceService : ICreatePurchaseInvoiceService
             throw new InventoryException("El almacén de destino no existe o está inactivo.");
         }
 
+        var duplicate = await PurchaseInvoiceDuplicateRules.FindDuplicateAsync(
+            _context, request.SupplierId, request.InvoiceType, request.InvoiceSerie, request.InvoiceNumber);
+        if (duplicate != null)
+        {
+            throw new DuplicatePurchaseInvoiceException(
+                $"La factura {duplicate.InvoiceType} {duplicate.InvoiceSerie}-{duplicate.InvoiceNumber} de este proveedor " +
+                $"ya fue registrada (compra #{duplicate.Id}, emitida el {duplicate.InvoiceIssueDate:dd/MM/yyyy}).");
+        }
+
 
         // Convert the incoming date to UTC and then to the desired timezone
         // var invoiceIssueDateUnspecified = DateTime.SpecifyKind(request.InvoiceIssueDate, DateTimeKind.Unspecified);
@@ -57,6 +66,7 @@ public class CreatePurchaseInvoiceService : ICreatePurchaseInvoiceService
             Comments = request.Comments,
             Subtotal = request.Subtotal,
             Igv = request.Igv,
+            IsIgvUnaffected = request.IsIgvUnaffected,
             PurchaseInvoiceDetails = request.PurchaseInvoiceDetails?
             .Select(detail => new PurchaseInvoiceDetails
             {

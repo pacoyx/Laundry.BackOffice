@@ -19,6 +19,15 @@ public static class CreatePurchaseInvoiceEndpoint
 
                 return Results.Ok(response);
             }
+            catch (DuplicatePurchaseInvoiceException ex)
+            {
+                return Results.Conflict(new ApiResponse<object>
+                {
+                    Success = false,
+                    StatusCode = StatusCodes.Status409Conflict,
+                    Message = ex.Message
+                });
+            }
             catch (InventoryException ex)
             {
                 // Error de inventario (almacén inválido, producto que no controla stock, etc.): la compra no se guardó.

@@ -14,6 +14,7 @@ public record PurchaseInvoiceRequestDto
     public string Comments { get; set; } = "";    
     public decimal Subtotal { get; set; }    
     public decimal Igv { get; set; }
+    public bool IsIgvUnaffected { get; set; }
     public decimal Total { get; set; }
     public ICollection<PurchaseInvoiceDetailsRequestDto>? PurchaseInvoiceDetails { get; set; }
 

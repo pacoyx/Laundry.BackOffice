@@ -32,6 +32,8 @@ public class PurchaseInvoice
     public decimal Subtotal { get; set; }
     [Column(TypeName = "decimal(18,2)")]
     public decimal Igv { get; set; }
+    /// <summary>Factura inafecta de IGV (Igv = 0, Subtotal = Total).</summary>
+    public bool IsIgvUnaffected { get; set; } = false;
     [Column(TypeName = "decimal(18,2)")]
     public decimal AmountPaid { get; set; }
     [Column(TypeName = "decimal(18,2)")]

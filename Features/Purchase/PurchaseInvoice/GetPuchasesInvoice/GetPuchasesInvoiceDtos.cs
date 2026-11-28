@@ -43,6 +43,7 @@ public record GetPurchaseInvoiceByIdResponseDto
     public string SupplierRuc { get; set; } = string.Empty;
     public decimal Subtotal { get; set; }
     public decimal Igv { get; set; }
+    public bool IsIgvUnaffected { get; set; }
     public string CurrencyId { get; set; } = "";
     public decimal ExchangeRate { get; set; }
     public string Comments { get; set; } = "";

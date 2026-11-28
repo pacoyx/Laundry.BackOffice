@@ -50,6 +50,7 @@ public class GetPuchasesInvoiceService : IGetPuchasesInvoiceService
             SupplierRuc = purchaseInvoice.Supplier?.Ruc ?? string.Empty,
             Subtotal = purchaseInvoice.Subtotal,
             Igv = purchaseInvoice.Igv,
+            IsIgvUnaffected = purchaseInvoice.IsIgvUnaffected,
             CurrencyId = purchaseInvoice.CurrencyId,
             ExchangeRate = purchaseInvoice.ExchangeRate,
             Comments = purchaseInvoice.Comments ?? string.Empty,
