@@ -114,14 +114,16 @@ public class ValuationReportService : IValuationReportService
     {
         Id = guide.Id,
         GuideNumber = guide.GuideNumber,
+        PhysicalGuideNumber = guide.PhysicalGuideNumber,
         PickupDate = guide.PickupDate,
         Status = guide.Status.ToString(),
         TotalAmount = guide.TotalAmount,
         HasPhysicalGuidePhoto = guide.Attachments.Any(a => a.AttachmentType == PickupGuideAttachmentType.PhysicalGuidePhoto)
     };
 
-    // Pivote: filas = fecha de la guía, columnas = servicio, valor = cantidad (o peso, según
-    // el servicio). Varias guías del mismo día y servicio se suman en la misma celda.
+    // Pivote: una fila por guía (fecha + número de guía física), columnas = servicio, valor =
+    // cantidad (o peso, según el servicio). Si una guía tiene varias líneas del mismo servicio
+    // se suman en la misma celda.
     private static ValuationReportPivotDto BuildPivot(List<PickupGuide> guides)
     {
         var services = guides
@@ -136,16 +138,21 @@ public class ValuationReportService : IValuationReportService
             .OrderBy(s => s.ServiceName)
             .ToList();
 
-        var rowsByDate = new Dictionary<DateTime, ValuationReportPivotRowDto>();
+        var rowsByGuide = new List<ValuationReportPivotRowDto>();
 
-        foreach (var guide in guides)
+        var orderedGuides = guides
+            .OrderBy(g => g.PickupDate.Date)
+            .ThenBy(g => g.PhysicalGuideNumber ?? string.Empty)
+            .ThenBy(g => g.GuideNumber);
+
+        foreach (var guide in orderedGuides)
         {
-            var date = guide.PickupDate.Date;
-            if (!rowsByDate.TryGetValue(date, out var row))
+            var row = new ValuationReportPivotRowDto
             {
-                row = new ValuationReportPivotRowDto { Date = date };
-                rowsByDate[date] = row;
-            }
+                Date = guide.PickupDate.Date,
+                PhysicalGuideNumber = string.IsNullOrWhiteSpace(guide.PhysicalGuideNumber) ? null : guide.PhysicalGuideNumber.Trim()
+            };
+            rowsByGuide.Add(row);
 
             foreach (var detail in guide.Details)
             {
@@ -157,19 +164,19 @@ public class ValuationReportService : IValuationReportService
             }
         }
 
-        foreach (var row in rowsByDate.Values)
+        foreach (var row in rowsByGuide)
         {
             row.RowTotal = row.QuantitiesByServiceItemId.Values.Sum();
         }
 
         var columnTotals = services.ToDictionary(
             s => s.ServiceItemId,
-            s => rowsByDate.Values.Sum(r => r.QuantitiesByServiceItemId.GetValueOrDefault(s.ServiceItemId)));
+            s => rowsByGuide.Sum(r => r.QuantitiesByServiceItemId.GetValueOrDefault(s.ServiceItemId)));
 
         return new ValuationReportPivotDto
         {
             Services = services,
-            Rows = rowsByDate.Values.OrderBy(r => r.Date).ToList(),
+            Rows = rowsByGuide,
             ColumnTotals = columnTotals,
             GrandTotal = columnTotals.Values.Sum()
         };

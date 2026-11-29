@@ -13,6 +13,8 @@ public sealed class ValuationReportGuideRowDto
 
     public string GuideNumber { get; set; } = string.Empty;
 
+    public string? PhysicalGuideNumber { get; set; }
+
     public DateTime PickupDate { get; set; }
 
     public string Status { get; set; } = string.Empty;
@@ -34,6 +36,8 @@ public sealed class ValuationReportServiceColumnDto
 public sealed class ValuationReportPivotRowDto
 {
     public DateTime Date { get; set; }
+
+    public string? PhysicalGuideNumber { get; set; }
 
     public Dictionary<int, decimal> QuantitiesByServiceItemId { get; set; } = new();
 

@@ -85,6 +85,7 @@ public class ValuationReportSummaryPdfDocument : IDocument
             table.ColumnsDefinition(columns =>
             {
                 columns.RelativeColumn(1.3f);
+                columns.RelativeColumn(1.4f);
                 foreach (var _ in _pivot.Services)
                 {
                     columns.RelativeColumn(1f);
@@ -95,6 +96,7 @@ public class ValuationReportSummaryPdfDocument : IDocument
             table.Header(header =>
             {
                 header.Cell().Element(HeaderCellStyle).Text("Fecha");
+                header.Cell().Element(HeaderCellStyle).Text("Guía física");
                 foreach (var service in _pivot.Services)
                 {
                     header.Cell().Element(HeaderCellStyle).AlignRight().Text(service.ServiceName);
@@ -110,6 +112,7 @@ public class ValuationReportSummaryPdfDocument : IDocument
             foreach (var row in _pivot.Rows)
             {
                 table.Cell().Element(CellStyle).Text(row.Date.ToString("dd/MM/yyyy"));
+                table.Cell().Element(CellStyle).Text(row.PhysicalGuideNumber ?? "—");
                 foreach (var service in _pivot.Services)
                 {
                     var value = row.QuantitiesByServiceItemId.GetValueOrDefault(service.ServiceItemId);
@@ -119,6 +122,7 @@ public class ValuationReportSummaryPdfDocument : IDocument
             }
 
             table.Cell().Element(TotalCellStyle).Text("TOTAL");
+            table.Cell().Element(TotalCellStyle).Text(string.Empty);
             foreach (var service in _pivot.Services)
             {
                 var columnTotal = _pivot.ColumnTotals.GetValueOrDefault(service.ServiceItemId);

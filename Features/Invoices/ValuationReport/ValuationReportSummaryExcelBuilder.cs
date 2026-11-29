@@ -2,6 +2,9 @@ using ClosedXML.Excel;
 
 public static class ValuationReportSummaryExcelBuilder
 {
+    // Columna 1 = Fecha, 2 = Guía física; los servicios empiezan en la 3.
+    private const int FirstServiceColumn = 3;
+
     public static byte[] Build(ValuationReportPivotDto pivot, string customerName, ValuationReportFilter filter)
     {
         using var workbook = new XLWorkbook();
@@ -35,7 +38,12 @@ public static class ValuationReportSummaryExcelBuilder
         dateCell.Style.Font.Bold = true;
         dateCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#BDD7EE");
 
-        var column = 2;
+        var guideCell = sheet.Cell(row, 2);
+        guideCell.Value = "Guía física";
+        guideCell.Style.Font.Bold = true;
+        guideCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#BDD7EE");
+
+        var column = FirstServiceColumn;
         foreach (var service in pivot.Services)
         {
             var cell = sheet.Cell(row, column);
@@ -59,8 +67,9 @@ public static class ValuationReportSummaryExcelBuilder
         {
             sheet.Cell(currentRow, 1).Value = row.Date;
             sheet.Cell(currentRow, 1).Style.DateFormat.Format = "dd/MM/yyyy";
+            sheet.Cell(currentRow, 2).Value = row.PhysicalGuideNumber ?? "—";
 
-            var column = 2;
+            var column = FirstServiceColumn;
             foreach (var service in pivot.Services)
             {
                 var value = row.QuantitiesByServiceItemId.GetValueOrDefault(service.ServiceItemId);
@@ -87,8 +96,9 @@ public static class ValuationReportSummaryExcelBuilder
         labelCell.Value = "TOTAL";
         labelCell.Style.Font.Bold = true;
         labelCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+        sheet.Cell(row, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
 
-        var column = 2;
+        var column = FirstServiceColumn;
         foreach (var service in pivot.Services)
         {
             var cell = sheet.Cell(row, column);
