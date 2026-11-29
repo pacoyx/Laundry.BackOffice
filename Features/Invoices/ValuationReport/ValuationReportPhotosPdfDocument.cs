@@ -6,6 +6,11 @@ public class ValuationReportPhotosPdfDocument : IDocument
 {
     private const int PhotosPerPage = 2;
 
+    // A4 (842 pt) - márgenes (60) - encabezado (~95) - pie (~20) deja ~665 pt de contenido.
+    // Cada foto ocupa etiqueta (~14) + 4 + imagen + 10 de separación: con 285 pt de imagen
+    // entran 2 por página con holgura (antes 330 pt no cabían y salía 1 por página).
+    private const float PhotoHeight = 285;
+
     private readonly List<ValuationReportPhotoItem> _photos;
     private readonly string _customerName;
     private readonly ValuationReportFilter _filter;
@@ -88,10 +93,13 @@ public class ValuationReportPhotosPdfDocument : IDocument
             {
                 var photo = _photos[i];
 
-                column.Item().PaddingBottom(10).Column(photoColumn =>
+                // ShowEntire: la etiqueta y su foto nunca se separan entre páginas.
+                column.Item().PaddingBottom(10).ShowEntire().Column(photoColumn =>
                 {
-                    photoColumn.Item().Text($"Guía: {photo.GuideNumber}    Fecha: {photo.PickupDate:dd/MM/yyyy}").Bold().FontSize(10);
-                    photoColumn.Item().PaddingTop(4).Height(330).Image(photo.ImageBytes).FitArea();
+                    // Se muestra el número de la guía física (el que conoce el cliente), no el interno.
+                    var guia = string.IsNullOrWhiteSpace(photo.PhysicalGuideNumber) ? "—" : photo.PhysicalGuideNumber.Trim();
+                    photoColumn.Item().Text($"Guía física: {guia}    Fecha: {photo.PickupDate:dd/MM/yyyy}").Bold().FontSize(10);
+                    photoColumn.Item().PaddingTop(4).Height(PhotoHeight).Image(photo.ImageBytes).FitArea();
                 });
 
                 var isLastOfPage = (i + 1) % PhotosPerPage == 0;

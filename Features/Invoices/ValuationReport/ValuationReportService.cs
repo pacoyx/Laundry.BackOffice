@@ -52,6 +52,7 @@ public class ValuationReportService : IValuationReportService
                 photoItems.Add(new ValuationReportPhotoItem
                 {
                     GuideNumber = guide.GuideNumber,
+                    PhysicalGuideNumber = guide.PhysicalGuideNumber,
                     PickupDate = guide.PickupDate,
                     ImageBytes = _imageCompressor.CompressToJpeg(bytes)
                 });
@@ -186,6 +187,8 @@ public class ValuationReportService : IValuationReportService
 public sealed class ValuationReportPhotoItem
 {
     public string GuideNumber { get; set; } = string.Empty;
+
+    public string? PhysicalGuideNumber { get; set; }
 
     public DateTime PickupDate { get; set; }
 

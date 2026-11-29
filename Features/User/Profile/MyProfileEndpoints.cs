@@ -60,6 +60,37 @@ public static class MyProfileEndpoints
         .WithTags("UserProfile")
         .RequireAuthorization();
 
+        // Trabajador vinculado al usuario autenticado (Users.EmployeeId). Se lee de la BD y no del
+        // claim del token para reflejar vinculaciones hechas después del login. Data = null si el
+        // usuario no tiene trabajador o este está inactivo.
+        app.MapGet("/me/employee", async (ClaimsPrincipal principal, RecepcionDbContext db) =>
+        {
+            var userId = principal.GetUserId();
+            if (userId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var employee = await db.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId && u.Employee != null && u.Employee.IsActive)
+                .Select(u => new MyEmployeeResponseDto(u.Employee!.Id, u.Employee.Code, u.Employee.FirstName, u.Employee.LastName))
+                .FirstOrDefaultAsync();
+
+            return Results.Ok(new ApiResponse<MyEmployeeResponseDto?>
+            {
+                Success = true,
+                Message = employee is null ? "El usuario no tiene un trabajador activo vinculado." : "Trabajador vinculado obtenido.",
+                StatusCode = StatusCodes.Status200OK,
+                Data = employee
+            });
+        })
+        .WithName("GetMyEmployee")
+        .Produces<ApiResponse<MyEmployeeResponseDto?>>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .WithTags("UserProfile")
+        .RequireAuthorization();
+
         app.MapPut("/me", async (
             ClaimsPrincipal principal,
             UpdateMyProfileRequestDto request,

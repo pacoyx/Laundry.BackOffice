@@ -34,3 +34,10 @@ public record ChangeMyPasswordRequestDto(
     string NewPassword,
     string ConfirmNewPassword
 );
+
+public record MyEmployeeResponseDto(
+    long Id,
+    string Code,
+    string FirstName,
+    string LastName
+);
