@@ -7,5 +7,8 @@ public static class CustomerUsersAdminEndpoints
 
         group.MapGetCustomerUsersAdmin();
         group.MapResetCustomerUserPasswordAdmin();
+        group.MapResendCustomerUserActivationAdmin();
+        group.MapSendCustomerUserPasswordResetAdmin();
+        group.MapSetCustomerUserActiveAdmin();
     }
 }

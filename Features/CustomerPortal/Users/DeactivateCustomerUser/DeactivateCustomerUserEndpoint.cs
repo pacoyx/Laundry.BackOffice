@@ -22,19 +22,9 @@ public static class DeactivateCustomerUserEndpoint
                 return Results.NotFound();
             }
 
-            if (user.IsActive && user.CustomerRole.Name == CustomerRoleNames.AdministradorEmpresa)
+            if (await CustomerUserAccountHelper.WouldLeaveNoActiveAdministratorAsync(db, user))
             {
-                var otherActiveAdmins = await db.CustomerUsers
-                    .Include(x => x.CustomerRole)
-                    .AnyAsync(x => x.CustomerId == customerId.Value
-                        && x.Id != id
-                        && x.IsActive
-                        && x.CustomerRole.Name == CustomerRoleNames.AdministradorEmpresa);
-
-                if (!otherActiveAdmins)
-                {
-                    return Results.BadRequest(new[] { "Debe existir al menos un Administrador Empresa activo." });
-                }
+                return Results.BadRequest(new[] { CustomerUserAccountHelper.LastAdministratorMessage });
             }
 
             user.IsActive = false;

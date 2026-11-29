@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -20,40 +19,11 @@ public static class ForgotPasswordEndpoint
             // de usernames ni habilitar un account takeover vía Postman/DevTools.
             if (user is not null && user.IsActive && !string.IsNullOrWhiteSpace(user.Email))
             {
-                var pendingTokens = await db.CustomerUserTokens
-                    .Where(x => x.CustomerUserId == user.Id && x.Purpose == CustomerUserTokenPurpose.PasswordReset && !x.IsUsed)
-                    .ToListAsync();
-                foreach (var pending in pendingTokens)
-                {
-                    pending.IsUsed = true;
-                }
-
-                var token = new CustomerUserToken
-                {
-                    CustomerUserId = user.Id,
-                    Token = CustomerPortalTokenGenerator.Generate(),
-                    Purpose = CustomerUserTokenPurpose.PasswordReset,
-                    ExpiresAt = DateTime.UtcNow.AddHours(2),
-                    IsUsed = false
-                };
-
-                await db.CustomerUserTokens.AddAsync(token);
+                var token = await CustomerUserAccountHelper.IssueTokenAsync(db, user.Id, CustomerUserTokenPurpose.PasswordReset);
                 await db.SaveChangesAsync();
 
-                var resetUrl = $"{portalSettings.Value.BaseUrl.TrimEnd('/')}/reset-password?token={Uri.EscapeDataString(token.Token)}";
-                var safeFullName = WebUtility.HtmlEncode(user.FullName);
-
-                var message = new EmailMessage(
-                    new[] { user.Email },
-                    "Recuperación de contraseña - Portal de Clientes",
-                    $"""
-                    <p>Hola {safeFullName},</p>
-                    <p>Recibimos una solicitud para restablecer la contraseña de tu cuenta del portal de clientes.</p>
-                    <p><a href="{resetUrl}">Haz clic aquí para crear una nueva contraseña</a></p>
-                    <p>Este enlace expira en 2 horas. Si no solicitaste este cambio, puedes ignorar este correo.</p>
-                    """,
-                    Array.Empty<EmailAttachment>()
-                );
+                var resetUrl = CustomerUserAccountHelper.BuildPasswordResetUrl(portalSettings.Value, token.Token);
+                var message = CustomerUserAccountHelper.BuildPasswordResetEmail(user, resetUrl);
 
                 try
                 {

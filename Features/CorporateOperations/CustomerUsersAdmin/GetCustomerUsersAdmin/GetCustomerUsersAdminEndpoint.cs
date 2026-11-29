@@ -32,7 +32,8 @@ public static class GetCustomerUsersAdminEndpoint
             var response = users.Select(u => new CustomerUserAdminResponse(
                 u.Id, u.FullName, u.Email, u.UserName, u.CustomerId,
                 PickupGuidesEndpoints.GetCustomerDisplayName(u.Customer),
-                u.CustomerRole.Name, u.IsActive, u.CreatedAt, u.LastLoginAt
+                u.CustomerRole.Name, u.IsActive, u.CreatedAt, u.LastLoginAt,
+                CustomerUserAccountHelper.GetStatus(u)
             )).ToList();
 
             return Results.Ok(new ApiResponse<List<CustomerUserAdminResponse>>

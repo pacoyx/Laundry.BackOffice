@@ -8,5 +8,7 @@ public record CustomerUserAdminResponse(
     string RoleName,
     bool IsActive,
     DateTime CreatedAt,
-    DateTime? LastLoginAt
+    DateTime? LastLoginAt,
+    // Estado calculado: Activo | Pendiente (nunca activó su cuenta) | Desactivado. Ver CustomerUserStatusNames.
+    string Status
 );

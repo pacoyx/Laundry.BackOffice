@@ -26,27 +26,10 @@ public static class GenerateActivationLinkEndpoint
                 return Results.NotFound();
             }
 
-            var pendingTokens = await db.CustomerUserTokens
-                .Where(x => x.CustomerUserId == id && x.Purpose == CustomerUserTokenPurpose.Activation && !x.IsUsed)
-                .ToListAsync();
-            foreach (var pending in pendingTokens)
-            {
-                pending.IsUsed = true;
-            }
-
-            var token = new CustomerUserToken
-            {
-                CustomerUserId = id,
-                Token = CustomerPortalTokenGenerator.Generate(),
-                Purpose = CustomerUserTokenPurpose.Activation,
-                ExpiresAt = DateTime.UtcNow.AddHours(48),
-                IsUsed = false
-            };
-
-            await db.CustomerUserTokens.AddAsync(token);
+            var token = await CustomerUserAccountHelper.IssueTokenAsync(db, id, CustomerUserTokenPurpose.Activation);
             await db.SaveChangesAsync();
 
-            var activationUrl = $"{portalSettings.Value.BaseUrl.TrimEnd('/')}/activate-account?token={Uri.EscapeDataString(token.Token)}";
+            var activationUrl = CustomerUserAccountHelper.BuildActivationUrl(portalSettings.Value, token.Token);
 
             return Results.Ok(new ApiResponse<GenerateActivationLinkResponse>
             {

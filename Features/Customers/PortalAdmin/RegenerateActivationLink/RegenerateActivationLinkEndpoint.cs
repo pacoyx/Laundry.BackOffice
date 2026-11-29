@@ -27,27 +27,10 @@ public static class RegenerateActivationLinkEndpoint
                 return Results.BadRequest(new[] { "No hay un administrador pendiente de activación para este cliente." });
             }
 
-            var pendingTokens = await db.CustomerUserTokens
-                .Where(x => x.CustomerUserId == pendingAdmin.Id && x.Purpose == CustomerUserTokenPurpose.Activation && !x.IsUsed)
-                .ToListAsync();
-            foreach (var pending in pendingTokens)
-            {
-                pending.IsUsed = true;
-            }
-
-            var token = new CustomerUserToken
-            {
-                CustomerUserId = pendingAdmin.Id,
-                Token = CustomerPortalTokenGenerator.Generate(),
-                Purpose = CustomerUserTokenPurpose.Activation,
-                ExpiresAt = DateTime.UtcNow.AddHours(48),
-                IsUsed = false
-            };
-
-            await db.CustomerUserTokens.AddAsync(token);
+            var token = await CustomerUserAccountHelper.IssueTokenAsync(db, pendingAdmin.Id, CustomerUserTokenPurpose.Activation);
             await db.SaveChangesAsync();
 
-            var activationUrl = $"{portalSettings.Value.BaseUrl.TrimEnd('/')}/activate-account?token={Uri.EscapeDataString(token.Token)}";
+            var activationUrl = CustomerUserAccountHelper.BuildActivationUrl(portalSettings.Value, token.Token);
 
             return Results.Ok(new ApiResponse<GenerateActivationLinkResponse>
             {
