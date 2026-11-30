@@ -20,6 +20,8 @@ public static class GetPickupMobileGuideEndpoint
                 .Include(x => x.Details).ThenInclude(d => d.ServiceItem)
                 .Include(x => x.Employee)
                 .Include(x => x.Vehicle)
+                .Include(x => x.CustomerSite)
+                .Include(x => x.CustomerArea)
                 .Include(x => x.Attachments)
                 .FirstOrDefaultAsync(x => x.Id == id && x.EmployeeId == employeeId.Value);
 

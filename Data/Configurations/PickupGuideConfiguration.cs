@@ -46,6 +46,18 @@ public class PickupGuideConfiguration : IEntityTypeConfiguration<PickupGuide>
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(x => x.CustomerSite)
+            .WithMany()
+            .HasForeignKey(x => x.CustomerSiteId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.CustomerArea)
+            .WithMany()
+            .HasForeignKey(x => x.CustomerAreaId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasMany(x => x.Details)
             .WithOne(x => x.PickupGuide)
             .HasForeignKey(x => x.PickupGuideId)

@@ -34,7 +34,11 @@ public record PickupGuideResponse(
     DateTime? EmailSentAt,
     List<PickupGuideDetailResponse> Details,
     List<PickupGuideAttachmentResponse> Attachments,
-    List<PickupGuideRevisionResponse> Revisions
+    List<PickupGuideRevisionResponse> Revisions,
+    long? CustomerSiteId,
+    string? CustomerSiteName,
+    long? CustomerAreaId,
+    string? CustomerAreaName
 );
 
 public record PickupGuideSummaryResponse(
@@ -47,5 +51,7 @@ public record PickupGuideSummaryResponse(
     DateTime PickupDate,
     PickupGuideStatus Status,
     decimal TotalAmount,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    string? CustomerSiteName,
+    string? CustomerAreaName
 );

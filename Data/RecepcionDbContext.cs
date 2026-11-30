@@ -19,6 +19,8 @@ public class RecepcionDbContext : DbContext
     public DbSet<Customer> Customers { get; set; }
     public DbSet<CustomerBillingProfile> CustomerBillingProfiles { get; set; }
     public DbSet<CustomerContact> CustomerContacts { get; set; }
+    public DbSet<CustomerSite> CustomerSites { get; set; }
+    public DbSet<CustomerArea> CustomerAreas { get; set; }
     public DbSet<WorkGuideMain> WorkGuideMains { get; set; }
     public DbSet<WorkGuideDetail> WorkGuideDetails { get; set; }
     public DbSet<CustomerGarmentHistory> CustomerGarmentHistories { get; set; }
@@ -207,6 +209,8 @@ public class RecepcionDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CustomerConfiguration());
         modelBuilder.ApplyConfiguration(new CustomerBillingProfileConfiguration());
         modelBuilder.ApplyConfiguration(new CustomerContactConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomerSiteConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomerAreaConfiguration());
         modelBuilder.ApplyConfiguration(new BankConfiguration());
         modelBuilder.ApplyConfiguration(new BankAccountTypeConfiguration());
         modelBuilder.ApplyConfiguration(new CompanyBankAccountConfiguration());

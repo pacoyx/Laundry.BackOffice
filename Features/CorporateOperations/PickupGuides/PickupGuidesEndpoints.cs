@@ -48,11 +48,14 @@ public static class PickupGuidesEndpoints
         guide.EmailDeliveryStatus, guide.EmailSentAt,
         guide.Details.Select(ToDetailResponse).ToList(),
         guide.Attachments.Select(PickupGuideAttachmentsEndpoints.ToResponse).ToList(),
-        guide.Revisions.Select(PickupGuideRevisionsEndpoints.ToResponse).ToList()
+        guide.Revisions.Select(PickupGuideRevisionsEndpoints.ToResponse).ToList(),
+        guide.CustomerSiteId, guide.CustomerSite?.Name,
+        guide.CustomerAreaId, guide.CustomerArea?.Name
     );
 
     internal static PickupGuideSummaryResponse ToSummaryResponse(PickupGuide guide) => new(
         guide.Id, guide.GuideNumber, guide.PhysicalGuideNumber, guide.CustomerId, GetCustomerDisplayName(guide.Customer),
-        guide.BranchSalesId, guide.PickupDate, guide.Status, guide.TotalAmount, guide.CreatedAt
+        guide.BranchSalesId, guide.PickupDate, guide.Status, guide.TotalAmount, guide.CreatedAt,
+        guide.CustomerSite?.Name, guide.CustomerArea?.Name
     );
 }

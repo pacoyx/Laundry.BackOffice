@@ -45,6 +45,14 @@ public class PickupGuide
 
     public Vehicle? Vehicle { get; set; }
 
+    public long? CustomerSiteId { get; set; }
+
+    public CustomerSite? CustomerSite { get; set; }
+
+    public long? CustomerAreaId { get; set; }
+
+    public CustomerArea? CustomerArea { get; set; }
+
     public PickupGuideEmailStatus EmailDeliveryStatus { get; set; } = PickupGuideEmailStatus.Pending;
 
     public DateTime? EmailSentAt { get; set; }

@@ -39,7 +39,7 @@ public static class UpdatePickupMobileGuideEndpoint
                 }
 
                 return null;
-            });
+            }, applyCustomerSiteRules: true);
         })
         .WithName("UpdatePickupMobileGuide")
         .Produces<ApiResponse<PickupGuideResponse>>(StatusCodes.Status200OK)

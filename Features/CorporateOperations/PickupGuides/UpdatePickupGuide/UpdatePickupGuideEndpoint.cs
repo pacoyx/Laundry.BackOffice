@@ -21,7 +21,8 @@ public static class UpdatePickupGuideEndpoint
         UpdatePickupGuideRequest request,
         IValidator<UpdatePickupGuideRequest> validator,
         RecepcionDbContext db,
-        Func<PickupGuide, IResult?>? additionalGuard = null)
+        Func<PickupGuide, IResult?>? additionalGuard = null,
+        bool applyCustomerSiteRules = false)
     {
             var validation = await validator.ValidateAsync(request);
             if (!validation.IsValid)
@@ -50,6 +51,18 @@ public static class UpdatePickupGuideEndpoint
             if (guardResult is not null)
             {
                 return guardResult;
+            }
+
+            // Sede/área: solo el canal móvil (PickupMobile) aplica las reglas y actualiza la selección,
+            // siempre contra el cliente actual de la guía. Desde Backoffice se conservan los valores existentes.
+            CustomerSiteSelectionRules.Result? siteSelection = null;
+            if (applyCustomerSiteRules)
+            {
+                siteSelection = await CustomerSiteSelectionRules.ResolveAsync(db, guide.CustomerId, request.CustomerSiteId, request.CustomerAreaId);
+                if (siteSelection.Error is not null)
+                {
+                    return Results.BadRequest(new[] { siteSelection.Error });
+                }
             }
 
             var branchExists = await db.BranchSales.AnyAsync(x => x.Id == request.BranchSalesId);
@@ -123,6 +136,12 @@ public static class UpdatePickupGuideEndpoint
             guide.EmployeeId = request.EmployeeId;
             guide.VehicleId = request.VehicleId;
 
+            if (siteSelection is not null)
+            {
+                guide.CustomerSiteId = siteSelection.CustomerSiteId;
+                guide.CustomerAreaId = siteSelection.CustomerAreaId;
+            }
+
             db.PickupGuideDetails.RemoveRange(guide.Details);
             guide.Details = newDetails;
             guide.TotalAmount = newDetails.Sum(d => d.Total);
@@ -132,6 +151,8 @@ public static class UpdatePickupGuideEndpoint
 
             await db.Entry(guide).Reference(x => x.Employee).LoadAsync();
             await db.Entry(guide).Reference(x => x.Vehicle).LoadAsync();
+            await db.Entry(guide).Reference(x => x.CustomerSite).LoadAsync();
+            await db.Entry(guide).Reference(x => x.CustomerArea).LoadAsync();
 
             await db.Entry(guide).Collection(x => x.Details).Query()
                 .Include(x => x.ServiceItem)

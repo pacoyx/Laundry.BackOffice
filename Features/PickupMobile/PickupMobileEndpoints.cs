@@ -22,6 +22,7 @@ public static class PickupMobileEndpoints
             .RequirePermission(PermissionCodes.PickupMobile);
 
         group.MapGetPickupMobileCustomers();
+        group.MapGetPickupMobileCustomerSites();
         group.MapGetPickupMobileVehicles();
         group.MapGetPickupMobileEmployees();
         group.MapGetPickupMobileServiceItems();

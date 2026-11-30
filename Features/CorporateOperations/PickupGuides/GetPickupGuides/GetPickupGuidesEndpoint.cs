@@ -15,6 +15,8 @@ public static class GetPickupGuidesEndpoint
             var query = db.PickupGuides
                 .AsNoTracking()
                 .Include(x => x.Customer).ThenInclude(c => c.BillingProfile)
+                .Include(x => x.CustomerSite)
+                .Include(x => x.CustomerArea)
                 .AsQueryable();
 
             if (customerId.HasValue)

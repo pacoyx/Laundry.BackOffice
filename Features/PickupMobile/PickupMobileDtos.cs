@@ -1,5 +1,9 @@
 public record PickupMobileCustomerLookupDto(int Id, string BusinessName);
 
+public record PickupMobileCustomerAreaDto(long Id, string Name);
+
+public record PickupMobileCustomerSiteDto(long Id, string Name, List<PickupMobileCustomerAreaDto> Areas);
+
 public record PickupMobileVehicleLookupDto(int Id, string Plate, string Description);
 
 public record PickupMobileEmployeeLookupDto(long Id, string FullName);

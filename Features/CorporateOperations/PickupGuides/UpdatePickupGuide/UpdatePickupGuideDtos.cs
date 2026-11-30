@@ -4,5 +4,7 @@ public record UpdatePickupGuideRequest(
     string? Observation,
     long? EmployeeId,
     int? VehicleId,
-    List<PickupGuideDetailRequest> Details
+    List<PickupGuideDetailRequest> Details,
+    long? CustomerSiteId = null,
+    long? CustomerAreaId = null
 );

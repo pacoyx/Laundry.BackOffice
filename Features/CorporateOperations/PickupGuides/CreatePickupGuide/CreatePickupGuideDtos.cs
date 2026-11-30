@@ -7,5 +7,7 @@ public record CreatePickupGuideRequest(
     long? EmployeeId,
     int? VehicleId,
     List<PickupGuideDetailRequest> Details,
-    List<int>? GarmentIntakeTicketIds = null
+    List<int>? GarmentIntakeTicketIds = null,
+    long? CustomerSiteId = null,
+    long? CustomerAreaId = null
 );

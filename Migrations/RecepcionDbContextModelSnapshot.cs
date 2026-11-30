@@ -949,6 +949,39 @@ namespace _24dex_backend_comercial.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("CustomerArea", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("CustomerSiteId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerSiteId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("CustomerAreas", (string)null);
+                });
+
             modelBuilder.Entity("CustomerBillingProfile", b =>
                 {
                     b.Property<int>("CustomerId")
@@ -1241,6 +1274,43 @@ namespace _24dex_backend_comercial.Migrations
                     b.HasIndex("CustomerPermissionId");
 
                     b.ToTable("CustomerRolePermissions", (string)null);
+                });
+
+            modelBuilder.Entity("CustomerSite", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("CustomerSites", (string)null);
                 });
 
             modelBuilder.Entity("CustomerUser", b =>
@@ -3512,10 +3582,16 @@ namespace _24dex_backend_comercial.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<long?>("CustomerAreaId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
                     b.Property<long>("CustomerPriceListId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CustomerSiteId")
                         .HasColumnType("bigint");
 
                     b.Property<int>("EmailDeliveryStatus")
@@ -3574,7 +3650,11 @@ namespace _24dex_backend_comercial.Migrations
 
                     b.HasIndex("BranchSalesId");
 
+                    b.HasIndex("CustomerAreaId");
+
                     b.HasIndex("CustomerPriceListId");
+
+                    b.HasIndex("CustomerSiteId");
 
                     b.HasIndex("EmployeeId");
 
@@ -5808,6 +5888,17 @@ namespace _24dex_backend_comercial.Migrations
                     b.Navigation("District");
                 });
 
+            modelBuilder.Entity("CustomerArea", b =>
+                {
+                    b.HasOne("CustomerSite", "CustomerSite")
+                        .WithMany("Areas")
+                        .HasForeignKey("CustomerSiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CustomerSite");
+                });
+
             modelBuilder.Entity("CustomerBillingProfile", b =>
                 {
                     b.HasOne("Customer", "Customer")
@@ -5896,6 +5987,17 @@ namespace _24dex_backend_comercial.Migrations
                     b.Navigation("CustomerPermission");
 
                     b.Navigation("CustomerRole");
+                });
+
+            modelBuilder.Entity("CustomerSite", b =>
+                {
+                    b.HasOne("Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("CustomerUser", b =>
@@ -6560,6 +6662,11 @@ namespace _24dex_backend_comercial.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CustomerArea", "CustomerArea")
+                        .WithMany()
+                        .HasForeignKey("CustomerAreaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
@@ -6571,6 +6678,11 @@ namespace _24dex_backend_comercial.Migrations
                         .HasForeignKey("CustomerPriceListId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("CustomerSite", "CustomerSite")
+                        .WithMany()
+                        .HasForeignKey("CustomerSiteId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Employee", "Employee")
                         .WithMany()
@@ -6586,7 +6698,11 @@ namespace _24dex_backend_comercial.Migrations
 
                     b.Navigation("Customer");
 
+                    b.Navigation("CustomerArea");
+
                     b.Navigation("CustomerPriceList");
+
+                    b.Navigation("CustomerSite");
 
                     b.Navigation("Employee");
 
@@ -7254,6 +7370,11 @@ namespace _24dex_backend_comercial.Migrations
             modelBuilder.Entity("CustomerRole", b =>
                 {
                     b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("CustomerSite", b =>
+                {
+                    b.Navigation("Areas");
                 });
 
             modelBuilder.Entity("Employee", b =>

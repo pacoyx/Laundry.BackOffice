@@ -24,7 +24,8 @@ public static class CreatePickupMobileGuideEndpoint
 
             logger.LogInformacion("PickupMobile: usuario {0} (empleado {1}) crea una guía de recojo.", principal.GetUserId(), employeeId.Value);
 
-            return await CreatePickupGuideEndpoint.ExecuteAsync(mobileRequest, validator, db);
+            // El canal móvil aplica las reglas de sede/área del cliente (ver CustomerSiteSelectionRules).
+            return await CreatePickupGuideEndpoint.ExecuteAsync(mobileRequest, validator, db, applyCustomerSiteRules: true);
         })
         .WithName("CreatePickupMobileGuide")
         .Produces<ApiResponse<PickupGuideResponse>>(StatusCodes.Status201Created)

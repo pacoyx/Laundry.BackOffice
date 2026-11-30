@@ -17,7 +17,8 @@ public static class CreatePickupGuideEndpoint
     internal static async Task<IResult> ExecuteAsync(
         CreatePickupGuideRequest request,
         IValidator<CreatePickupGuideRequest> validator,
-        RecepcionDbContext db)
+        RecepcionDbContext db,
+        bool applyCustomerSiteRules = false)
     {
             var validation = await validator.ValidateAsync(request);
             if (!validation.IsValid)
@@ -31,6 +32,22 @@ public static class CreatePickupGuideEndpoint
             if (customer is null)
             {
                 return Results.BadRequest(new[] { "Cliente no encontrado." });
+            }
+
+            // Sede/área: solo el canal móvil (PickupMobile) aplica las reglas y persiste la selección.
+            // Desde Backoffice se ignoran los valores enviados y la guía queda sin sede/área.
+            long? customerSiteId = null;
+            long? customerAreaId = null;
+            if (applyCustomerSiteRules)
+            {
+                var siteSelection = await CustomerSiteSelectionRules.ResolveAsync(db, request.CustomerId, request.CustomerSiteId, request.CustomerAreaId);
+                if (siteSelection.Error is not null)
+                {
+                    return Results.BadRequest(new[] { siteSelection.Error });
+                }
+
+                customerSiteId = siteSelection.CustomerSiteId;
+                customerAreaId = siteSelection.CustomerAreaId;
             }
 
             var branchExists = await db.BranchSales.AnyAsync(x => x.Id == request.BranchSalesId);
@@ -136,6 +153,8 @@ public static class CreatePickupGuideEndpoint
                 CreatedAt = fechaOperacion,
                 EmployeeId = request.EmployeeId,
                 VehicleId = request.VehicleId,
+                CustomerSiteId = customerSiteId,
+                CustomerAreaId = customerAreaId,
                 Details = details
             };
 
@@ -170,6 +189,16 @@ public static class CreatePickupGuideEndpoint
             if (guide.VehicleId.HasValue)
             {
                 await db.Entry(guide).Reference(x => x.Vehicle).LoadAsync();
+            }
+
+            if (guide.CustomerSiteId.HasValue)
+            {
+                await db.Entry(guide).Reference(x => x.CustomerSite).LoadAsync();
+            }
+
+            if (guide.CustomerAreaId.HasValue)
+            {
+                await db.Entry(guide).Reference(x => x.CustomerArea).LoadAsync();
             }
 
             var response = new ApiResponse<PickupGuideResponse>

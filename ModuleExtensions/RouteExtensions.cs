@@ -12,6 +12,7 @@ public static class RouteExtensions
         app.MapBranchSales();
         app.MapCustomer();
         app.MapCustomers();
+        app.MapCustomerSites();
         app.MapCatService();
         app.MapProdService();
         app.MapNumbersDocument();
