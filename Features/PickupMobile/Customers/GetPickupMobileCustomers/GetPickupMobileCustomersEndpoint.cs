@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 public static class GetPickupMobileCustomersEndpoint
 {
-    private const int MaxResults = 30;
-
     public static void MapGetPickupMobileCustomers(this IEndpointRouteBuilder app)
     {
+        // Sin límite de resultados: los clientes empresa son pocos y la app los carga todos
+        // una vez para mostrarlos como combo. "search" se mantiene opcional por compatibilidad.
         app.MapGet("/customers", async ([FromQuery] string? search, RecepcionDbContext db) =>
         {
             // Las guías de recojo son solo para clientes empresa (corporativos con tarifa).
@@ -42,7 +42,6 @@ public static class GetPickupMobileCustomersEndpoint
                     c.Id,
                     !string.IsNullOrWhiteSpace(c.BusinessName) ? c.BusinessName : $"{c.FirtsName} {c.LastName}".Trim()))
                 .OrderBy(c => c.BusinessName)
-                .Take(MaxResults)
                 .ToList();
 
             return Results.Ok(new ApiResponse<List<PickupMobileCustomerLookupDto>>
