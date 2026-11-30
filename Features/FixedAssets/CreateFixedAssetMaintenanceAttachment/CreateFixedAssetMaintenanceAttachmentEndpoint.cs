@@ -17,10 +17,17 @@ public static class CreateFixedAssetMaintenanceAttachmentEndpoint
             RecepcionDbContext db,
             IFileStorageService storage) =>
         {
-            var maintenance = await db.FixedAssetMaintenances.FirstOrDefaultAsync(x => x.Id == maintenanceId);
+            var maintenance = await db.FixedAssetMaintenances
+                .Include(x => x.FixedAsset)
+                .FirstOrDefaultAsync(x => x.Id == maintenanceId);
             if (maintenance is null)
             {
                 return Results.NotFound("Mantenimiento no encontrado.");
+            }
+
+            if (maintenance.FixedAsset.Status is FixedAssetStatus.Disposed or FixedAssetStatus.Sold)
+            {
+                return Results.BadRequest(new[] { "No se pueden adjuntar archivos al mantenimiento de un activo dado de baja o vendido." });
             }
 
             if (file.Length == 0)

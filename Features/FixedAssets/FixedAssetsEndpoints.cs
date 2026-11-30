@@ -19,6 +19,7 @@ public static class FixedAssetsEndpoints
         group.MapDisposeFixedAsset();
         group.MapCreateFixedAssetMaintenance();
         group.MapFinishFixedAssetMaintenance();
+        group.MapUpdateFixedAssetMaintenance();
         group.MapCreateFixedAssetMaintenanceAttachment();
         group.MapDownloadFixedAssetMaintenanceAttachment();
         group.MapFixedAssetPhoto();
