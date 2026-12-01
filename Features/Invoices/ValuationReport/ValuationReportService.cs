@@ -54,13 +54,16 @@ public class ValuationReportService : IValuationReportService
                     GuideNumber = guide.GuideNumber,
                     PhysicalGuideNumber = guide.PhysicalGuideNumber,
                     PickupDate = guide.PickupDate,
+                    CustomerSiteName = guide.CustomerSite?.Name,
+                    CustomerAreaName = guide.CustomerArea?.Name,
                     ImageBytes = _imageCompressor.CompressToJpeg(bytes)
                 });
             }
         }
 
         var logoImage = await _companyProfileService.GetCompanyLogoBytesAsync(cancellationToken);
-        var document = new ValuationReportPhotosPdfDocument(photoItems, customerName, filter, logoImage);
+        var scope = await ResolveSiteAndAreaNamesAsync(filter, cancellationToken);
+        var document = new ValuationReportPhotosPdfDocument(photoItems, customerName, filter, logoImage, scope.SiteName, scope.AreaName);
         return document.GeneratePdf();
     }
 
@@ -70,8 +73,9 @@ public class ValuationReportService : IValuationReportService
         var customerName = await ResolveCustomerNameAsync(filter.CustomerId, cancellationToken);
         var pivot = BuildPivot(guides);
         var logoImage = await _companyProfileService.GetCompanyLogoBytesAsync(cancellationToken);
+        var scope = await ResolveSiteAndAreaNamesAsync(filter, cancellationToken);
 
-        var document = new ValuationReportSummaryPdfDocument(pivot, customerName, filter, logoImage);
+        var document = new ValuationReportSummaryPdfDocument(pivot, customerName, filter, logoImage, scope.SiteName, scope.AreaName);
         return document.GeneratePdf();
     }
 
@@ -80,8 +84,74 @@ public class ValuationReportService : IValuationReportService
         var guides = await LoadGuidesAsync(filter, cancellationToken);
         var customerName = await ResolveCustomerNameAsync(filter.CustomerId, cancellationToken);
         var pivot = BuildPivot(guides);
+        var scope = await ResolveSiteAndAreaNamesAsync(filter, cancellationToken);
 
-        return ValuationReportSummaryExcelBuilder.Build(pivot, customerName, filter);
+        return ValuationReportSummaryExcelBuilder.Build(pivot, customerName, filter, scope.SiteName, scope.AreaName);
+    }
+
+    public async Task<string?> ValidateSiteAndAreaAsync(ValuationReportFilter filter, CancellationToken cancellationToken = default)
+    {
+        if (filter.CustomerSiteId is long siteId)
+        {
+            var siteBelongsToCustomer = await _db.CustomerSites
+                .AsNoTracking()
+                .AnyAsync(x => x.Id == siteId && x.CustomerId == filter.CustomerId, cancellationToken);
+
+            if (!siteBelongsToCustomer)
+            {
+                return "La sede seleccionada no pertenece al cliente.";
+            }
+        }
+
+        if (filter.CustomerAreaId is long areaId)
+        {
+            var area = await _db.CustomerAreas
+                .AsNoTracking()
+                .Where(x => x.Id == areaId)
+                .Select(x => new { x.CustomerSiteId, x.CustomerSite.CustomerId })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (area is null || area.CustomerId != filter.CustomerId)
+            {
+                return "El área seleccionada no pertenece al cliente.";
+            }
+
+            if (filter.CustomerSiteId is long selectedSiteId && area.CustomerSiteId != selectedSiteId)
+            {
+                return "El área seleccionada no pertenece a la sede indicada.";
+            }
+        }
+
+        return null;
+    }
+
+    // Todas las sedes del cliente (activas e inactivas: el reporte es histórico) con todas sus áreas.
+    public async Task<List<ValuationReportSiteDto>> GetSitesAsync(int customerId, CancellationToken cancellationToken = default)
+    {
+        var sites = await _db.CustomerSites
+            .AsNoTracking()
+            .Include(x => x.Areas)
+            .Where(x => x.CustomerId == customerId)
+            .ToListAsync(cancellationToken);
+
+        return sites
+            .OrderBy(x => x.Name)
+            .Select(x => new ValuationReportSiteDto
+            {
+                Id = x.Id,
+                Name = x.Name,
+                IsActive = x.IsActive,
+                Areas = x.Areas
+                    .OrderBy(a => a.Name)
+                    .Select(a => new ValuationReportAreaDto
+                    {
+                        Id = a.Id,
+                        Name = a.Name,
+                        IsActive = a.IsActive
+                    })
+                    .ToList()
+            })
+            .ToList();
     }
 
     private async Task<List<PickupGuide>> LoadGuidesAsync(ValuationReportFilter filter, CancellationToken cancellationToken)
@@ -89,15 +159,55 @@ public class ValuationReportService : IValuationReportService
         var fromDate = filter.FromDate.Date;
         var toDate = filter.ToDate.Date;
 
-        return await _db.PickupGuides
+        var query = _db.PickupGuides
             .AsNoTracking()
             .Include(x => x.Details).ThenInclude(d => d.ServiceItem)
             .Include(x => x.Attachments)
+            .Include(x => x.CustomerSite)
+            .Include(x => x.CustomerArea)
             .Where(x => x.CustomerId == filter.CustomerId
                 && x.PickupDate.Date >= fromDate
                 && x.PickupDate.Date <= toDate
-                && x.Status != PickupGuideStatus.Cancelled)
-            .ToListAsync(cancellationToken);
+                && x.Status != PickupGuideStatus.Cancelled);
+
+        if (filter.CustomerSiteId is long siteId)
+        {
+            query = query.Where(x => x.CustomerSiteId == siteId);
+        }
+
+        if (filter.CustomerAreaId is long areaId)
+        {
+            query = query.Where(x => x.CustomerAreaId == areaId);
+        }
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
+    // Nombres de la sede/área filtradas, para el encabezado de los PDF/Excel (null si no se filtró).
+    private async Task<(string? SiteName, string? AreaName)> ResolveSiteAndAreaNamesAsync(ValuationReportFilter filter, CancellationToken cancellationToken)
+    {
+        string? siteName = null;
+        string? areaName = null;
+
+        if (filter.CustomerSiteId is long siteId)
+        {
+            siteName = await _db.CustomerSites
+                .AsNoTracking()
+                .Where(x => x.Id == siteId)
+                .Select(x => x.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        if (filter.CustomerAreaId is long areaId)
+        {
+            areaName = await _db.CustomerAreas
+                .AsNoTracking()
+                .Where(x => x.Id == areaId)
+                .Select(x => x.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        return (siteName, areaName);
     }
 
     private async Task<string> ResolveCustomerNameAsync(int customerId, CancellationToken cancellationToken)
@@ -118,7 +228,9 @@ public class ValuationReportService : IValuationReportService
         PickupDate = guide.PickupDate,
         Status = guide.Status.ToString(),
         TotalAmount = guide.TotalAmount,
-        HasPhysicalGuidePhoto = guide.Attachments.Any(a => a.AttachmentType == PickupGuideAttachmentType.PhysicalGuidePhoto)
+        HasPhysicalGuidePhoto = guide.Attachments.Any(a => a.AttachmentType == PickupGuideAttachmentType.PhysicalGuidePhoto),
+        CustomerSiteName = guide.CustomerSite?.Name,
+        CustomerAreaName = guide.CustomerArea?.Name
     };
 
     // Pivote: una fila por guía (fecha + número de guía física), columnas = servicio, valor =
@@ -150,7 +262,9 @@ public class ValuationReportService : IValuationReportService
             var row = new ValuationReportPivotRowDto
             {
                 Date = guide.PickupDate.Date,
-                PhysicalGuideNumber = string.IsNullOrWhiteSpace(guide.PhysicalGuideNumber) ? null : guide.PhysicalGuideNumber.Trim()
+                PhysicalGuideNumber = string.IsNullOrWhiteSpace(guide.PhysicalGuideNumber) ? null : guide.PhysicalGuideNumber.Trim(),
+                CustomerSiteName = guide.CustomerSite?.Name,
+                CustomerAreaName = guide.CustomerArea?.Name
             };
             rowsByGuide.Add(row);
 
@@ -198,6 +312,10 @@ public sealed class ValuationReportPhotoItem
     public string? PhysicalGuideNumber { get; set; }
 
     public DateTime PickupDate { get; set; }
+
+    public string? CustomerSiteName { get; set; }
+
+    public string? CustomerAreaName { get; set; }
 
     public byte[] ImageBytes { get; set; } = Array.Empty<byte>();
 }

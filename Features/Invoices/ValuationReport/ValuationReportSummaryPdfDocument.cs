@@ -8,14 +8,24 @@ public class ValuationReportSummaryPdfDocument : IDocument
     private readonly string _customerName;
     private readonly ValuationReportFilter _filter;
     private readonly byte[]? _logoImage;
+    private readonly string? _siteName;
+    private readonly string? _areaName;
     private readonly DateTime _generatedAt;
 
-    public ValuationReportSummaryPdfDocument(ValuationReportPivotDto pivot, string customerName, ValuationReportFilter filter, byte[]? logoImage = null)
+    public ValuationReportSummaryPdfDocument(
+        ValuationReportPivotDto pivot,
+        string customerName,
+        ValuationReportFilter filter,
+        byte[]? logoImage = null,
+        string? siteName = null,
+        string? areaName = null)
     {
         _pivot = pivot;
         _customerName = customerName;
         _filter = filter;
         _logoImage = logoImage;
+        _siteName = siteName;
+        _areaName = areaName;
         _generatedAt = DateTime.Now;
     }
 
@@ -67,6 +77,29 @@ public class ValuationReportSummaryPdfDocument : IDocument
                 });
             });
 
+            if (_filter.CustomerSiteId.HasValue || _filter.CustomerAreaId.HasValue)
+            {
+                column.Item().PaddingTop(2).Row(row =>
+                {
+                    row.RelativeItem().Text(text =>
+                    {
+                        if (_filter.CustomerSiteId.HasValue)
+                        {
+                            text.Span("Sede: ").Bold();
+                            text.Span(_siteName ?? "-");
+                        }
+                    });
+                    row.RelativeItem().Text(text =>
+                    {
+                        if (_filter.CustomerAreaId.HasValue)
+                        {
+                            text.Span("Área: ").Bold();
+                            text.Span(_areaName ?? "-");
+                        }
+                    });
+                });
+            }
+
             column.Item().PaddingTop(5).LineHorizontal(1).LineColor(Colors.Grey.Darken1);
         });
     }
@@ -80,12 +113,19 @@ public class ValuationReportSummaryPdfDocument : IDocument
             return;
         }
 
+        // Con muchas columnas de servicios, Sede y Área se angostan (el texto envuelve dentro de la celda).
+        var manyServices = _pivot.Services.Count > 10;
+        var siteWidth = manyServices ? 1.1f : 1.5f;
+        var areaWidth = manyServices ? 1f : 1.3f;
+
         container.PaddingTop(10).Table(table =>
         {
             table.ColumnsDefinition(columns =>
             {
                 columns.RelativeColumn(1.3f);
                 columns.RelativeColumn(1.4f);
+                columns.RelativeColumn(siteWidth);
+                columns.RelativeColumn(areaWidth);
                 foreach (var _ in _pivot.Services)
                 {
                     columns.RelativeColumn(1f);
@@ -97,6 +137,8 @@ public class ValuationReportSummaryPdfDocument : IDocument
             {
                 header.Cell().Element(HeaderCellStyle).Text("Fecha");
                 header.Cell().Element(HeaderCellStyle).Text("Guía física");
+                header.Cell().Element(HeaderCellStyle).Text("Sede");
+                header.Cell().Element(HeaderCellStyle).Text("Área");
                 foreach (var service in _pivot.Services)
                 {
                     header.Cell().Element(HeaderCellStyle).AlignRight().Text(service.ServiceName);
@@ -113,6 +155,8 @@ public class ValuationReportSummaryPdfDocument : IDocument
             {
                 table.Cell().Element(CellStyle).Text(row.Date.ToString("dd/MM/yyyy"));
                 table.Cell().Element(CellStyle).Text(row.PhysicalGuideNumber ?? "—");
+                table.Cell().Element(CellStyle).Text(row.CustomerSiteName ?? string.Empty);
+                table.Cell().Element(CellStyle).Text(row.CustomerAreaName ?? string.Empty);
                 foreach (var service in _pivot.Services)
                 {
                     var value = row.QuantitiesByServiceItemId.GetValueOrDefault(service.ServiceItemId);
@@ -122,6 +166,8 @@ public class ValuationReportSummaryPdfDocument : IDocument
             }
 
             table.Cell().Element(TotalCellStyle).Text("TOTAL");
+            table.Cell().Element(TotalCellStyle).Text(string.Empty);
+            table.Cell().Element(TotalCellStyle).Text(string.Empty);
             table.Cell().Element(TotalCellStyle).Text(string.Empty);
             foreach (var service in _pivot.Services)
             {

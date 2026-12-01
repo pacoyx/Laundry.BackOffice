@@ -9,11 +9,13 @@ public static class ValuationReportEndpoints
             [FromQuery] int customerId,
             [FromQuery] DateTime fromDate,
             [FromQuery] DateTime toDate,
+            [FromQuery] long? customerSiteId,
+            [FromQuery] long? customerAreaId,
             IValidator<ValuationReportFilter> validator,
             IValuationReportService reportService,
             CancellationToken cancellationToken) =>
         {
-            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, validator);
+            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, customerSiteId, customerAreaId, validator, reportService, cancellationToken);
             if (error is not null)
             {
                 return error;
@@ -37,11 +39,13 @@ public static class ValuationReportEndpoints
             [FromQuery] int customerId,
             [FromQuery] DateTime fromDate,
             [FromQuery] DateTime toDate,
+            [FromQuery] long? customerSiteId,
+            [FromQuery] long? customerAreaId,
             IValidator<ValuationReportFilter> validator,
             IValuationReportService reportService,
             CancellationToken cancellationToken) =>
         {
-            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, validator);
+            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, customerSiteId, customerAreaId, validator, reportService, cancellationToken);
             if (error is not null)
             {
                 return error;
@@ -60,11 +64,13 @@ public static class ValuationReportEndpoints
             [FromQuery] int customerId,
             [FromQuery] DateTime fromDate,
             [FromQuery] DateTime toDate,
+            [FromQuery] long? customerSiteId,
+            [FromQuery] long? customerAreaId,
             IValidator<ValuationReportFilter> validator,
             IValuationReportService reportService,
             CancellationToken cancellationToken) =>
         {
-            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, validator);
+            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, customerSiteId, customerAreaId, validator, reportService, cancellationToken);
             if (error is not null)
             {
                 return error;
@@ -83,11 +89,13 @@ public static class ValuationReportEndpoints
             [FromQuery] int customerId,
             [FromQuery] DateTime fromDate,
             [FromQuery] DateTime toDate,
+            [FromQuery] long? customerSiteId,
+            [FromQuery] long? customerAreaId,
             IValidator<ValuationReportFilter> validator,
             IValuationReportService reportService,
             CancellationToken cancellationToken) =>
         {
-            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, validator);
+            var (filter, error) = await ValidateFilterAsync(customerId, fromDate, toDate, customerSiteId, customerAreaId, validator, reportService, cancellationToken);
             if (error is not null)
             {
                 return error;
@@ -104,25 +112,62 @@ public static class ValuationReportEndpoints
         .WithName("GetValuationReportSummaryExcel")
         .Produces(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest);
+
+        // Sedes del cliente (activas e inactivas, el reporte es histórico) con sus áreas, para los filtros.
+        app.MapGet("/valuation-report/sites", async (
+            [FromQuery] int customerId,
+            IValuationReportService reportService,
+            CancellationToken cancellationToken) =>
+        {
+            if (customerId <= 0)
+            {
+                return Results.BadRequest(new[] { "El cliente es requerido." });
+            }
+
+            var sites = await reportService.GetSitesAsync(customerId, cancellationToken);
+
+            return Results.Ok(new ApiResponse<List<ValuationReportSiteDto>>
+            {
+                Success = true,
+                Message = "Sedes del cliente.",
+                StatusCode = StatusCodes.Status200OK,
+                Data = sites
+            });
+        })
+        .WithName("GetValuationReportSites")
+        .Produces<ApiResponse<List<ValuationReportSiteDto>>>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status400BadRequest);
     }
 
     private static async Task<(ValuationReportFilter? Filter, IResult? Error)> ValidateFilterAsync(
         int customerId,
         DateTime fromDate,
         DateTime toDate,
-        IValidator<ValuationReportFilter> validator)
+        long? customerSiteId,
+        long? customerAreaId,
+        IValidator<ValuationReportFilter> validator,
+        IValuationReportService reportService,
+        CancellationToken cancellationToken)
     {
         var filter = new ValuationReportFilter
         {
             CustomerId = customerId,
             FromDate = fromDate,
-            ToDate = toDate
+            ToDate = toDate,
+            CustomerSiteId = customerSiteId,
+            CustomerAreaId = customerAreaId
         };
 
-        var validation = await validator.ValidateAsync(filter);
+        var validation = await validator.ValidateAsync(filter, cancellationToken);
         if (!validation.IsValid)
         {
             return (null, Results.BadRequest(validation.Errors.Select(e => e.ErrorMessage)));
+        }
+
+        var siteAreaError = await reportService.ValidateSiteAndAreaAsync(filter, cancellationToken);
+        if (siteAreaError is not null)
+        {
+            return (null, Results.BadRequest(new[] { siteAreaError }));
         }
 
         return (filter, null);

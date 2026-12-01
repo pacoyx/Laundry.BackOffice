@@ -5,6 +5,10 @@ public sealed class ValuationReportFilter
     public DateTime FromDate { get; set; }
 
     public DateTime ToDate { get; set; }
+
+    public long? CustomerSiteId { get; set; }
+
+    public long? CustomerAreaId { get; set; }
 }
 
 public sealed class ValuationReportGuideRowDto
@@ -22,6 +26,10 @@ public sealed class ValuationReportGuideRowDto
     public decimal TotalAmount { get; set; }
 
     public bool HasPhysicalGuidePhoto { get; set; }
+
+    public string? CustomerSiteName { get; set; }
+
+    public string? CustomerAreaName { get; set; }
 }
 
 public sealed class ValuationReportServiceColumnDto
@@ -38,6 +46,10 @@ public sealed class ValuationReportPivotRowDto
     public DateTime Date { get; set; }
 
     public string? PhysicalGuideNumber { get; set; }
+
+    public string? CustomerSiteName { get; set; }
+
+    public string? CustomerAreaName { get; set; }
 
     public Dictionary<int, decimal> QuantitiesByServiceItemId { get; set; } = new();
 
@@ -64,4 +76,24 @@ public sealed class ValuationReportResponse
     public ValuationReportPivotDto Pivot { get; set; } = new();
 
     public int PhotoCount { get; set; }
+}
+
+public sealed class ValuationReportSiteDto
+{
+    public long Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; }
+
+    public List<ValuationReportAreaDto> Areas { get; set; } = new();
+}
+
+public sealed class ValuationReportAreaDto
+{
+    public long Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; }
 }
