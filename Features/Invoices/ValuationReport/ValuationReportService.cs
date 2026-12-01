@@ -29,7 +29,7 @@ public class ValuationReportService : IValuationReportService
         {
             CustomerName = customerName,
             Guides = guides.Select(ToGuideRow).OrderBy(x => x.PickupDate).ToList(),
-            Pivot = BuildPivot(guides),
+            Pivot = await BuildPricedPivotAsync(guides, filter, cancellationToken),
             PhotoCount = guides.Sum(g => g.Attachments.Count(a => a.AttachmentType == PickupGuideAttachmentType.PhysicalGuidePhoto))
         };
     }
@@ -71,7 +71,7 @@ public class ValuationReportService : IValuationReportService
     {
         var guides = await LoadGuidesAsync(filter, cancellationToken);
         var customerName = await ResolveCustomerNameAsync(filter.CustomerId, cancellationToken);
-        var pivot = BuildPivot(guides);
+        var pivot = await BuildPricedPivotAsync(guides, filter, cancellationToken);
         var logoImage = await _companyProfileService.GetCompanyLogoBytesAsync(cancellationToken);
         var scope = await ResolveSiteAndAreaNamesAsync(filter, cancellationToken);
 
@@ -83,7 +83,7 @@ public class ValuationReportService : IValuationReportService
     {
         var guides = await LoadGuidesAsync(filter, cancellationToken);
         var customerName = await ResolveCustomerNameAsync(filter.CustomerId, cancellationToken);
-        var pivot = BuildPivot(guides);
+        var pivot = await BuildPricedPivotAsync(guides, filter, cancellationToken);
         var scope = await ResolveSiteAndAreaNamesAsync(filter, cancellationToken);
 
         return ValuationReportSummaryExcelBuilder.Build(pivot, customerName, filter, scope.SiteName, scope.AreaName);
@@ -232,6 +232,83 @@ public class ValuationReportService : IValuationReportService
         CustomerSiteName = guide.CustomerSite?.Name,
         CustomerAreaName = guide.CustomerArea?.Name
     };
+
+    // Pivote + bloque de valorización (Cantidad total / Precio unitario / Importe) con la tarifa del cliente.
+    private async Task<ValuationReportPivotDto> BuildPricedPivotAsync(
+        List<PickupGuide> guides,
+        ValuationReportFilter filter,
+        CancellationToken cancellationToken)
+    {
+        var pivot = BuildPivot(guides);
+        var unitPrices = await LoadTariffUnitPricesAsync(filter, cancellationToken);
+        ApplyPricing(pivot, unitPrices);
+        return pivot;
+    }
+
+    // Tarifa de referencia para el período: mismo criterio que al crear guías de recojo
+    // (tarifa IsActive del cliente), tomada con referencia a la fecha fin del período:
+    //   1) tarifa activa cuya vigencia cubra filter.ToDate (EffectiveFrom <= ToDate y
+    //      EffectiveTo null o >= ToDate), la de EffectiveFrom más reciente (desempate: Version, Id);
+    //   2) si ninguna la cubre, la tarifa activa más reciente (EffectiveFrom, Version, Id descendente).
+    // Devuelve ServiceItemId -> UnitPrice (sin incluir precios 0).
+    private async Task<Dictionary<int, decimal>> LoadTariffUnitPricesAsync(ValuationReportFilter filter, CancellationToken cancellationToken)
+    {
+        var referenceDate = filter.ToDate.Date;
+
+        var activeLists = _db.CustomerPriceLists
+            .AsNoTracking()
+            .Where(x => x.CustomerId == filter.CustomerId && x.IsActive);
+
+        var priceListId = await activeLists
+            .Where(x => x.EffectiveFrom.Date <= referenceDate
+                && (x.EffectiveTo == null || x.EffectiveTo.Value.Date >= referenceDate))
+            .OrderByDescending(x => x.EffectiveFrom)
+            .ThenByDescending(x => x.Version)
+            .ThenByDescending(x => x.Id)
+            .Select(x => (long?)x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        priceListId ??= await activeLists
+            .OrderByDescending(x => x.EffectiveFrom)
+            .ThenByDescending(x => x.Version)
+            .ThenByDescending(x => x.Id)
+            .Select(x => (long?)x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (priceListId is null)
+        {
+            return new Dictionary<int, decimal>();
+        }
+
+        var details = await _db.CustomerPriceListDetails
+            .AsNoTracking()
+            .Where(x => x.CustomerPriceListId == priceListId.Value && x.UnitPrice != 0)
+            .Select(x => new { x.ServiceItemId, x.UnitPrice })
+            .ToListAsync(cancellationToken);
+
+        return details
+            .GroupBy(x => x.ServiceItemId)
+            .ToDictionary(g => g.Key, g => g.First().UnitPrice);
+    }
+
+    private static void ApplyPricing(ValuationReportPivotDto pivot, Dictionary<int, decimal> unitPrices)
+    {
+        pivot.ColumnUnitPrices = new Dictionary<int, decimal?>();
+        pivot.ColumnAmounts = new Dictionary<int, decimal>();
+
+        foreach (var service in pivot.Services)
+        {
+            decimal? unitPrice = unitPrices.TryGetValue(service.ServiceItemId, out var price) ? price : null;
+            var quantity = pivot.ColumnTotals.GetValueOrDefault(service.ServiceItemId);
+
+            pivot.ColumnUnitPrices[service.ServiceItemId] = unitPrice;
+            pivot.ColumnAmounts[service.ServiceItemId] = unitPrice is decimal p
+                ? Math.Round(quantity * p, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+        }
+
+        pivot.GrandAmount = pivot.ColumnAmounts.Values.Sum();
+    }
 
     // Pivote: una fila por guía (fecha + número de guía física), columnas = servicio, valor =
     // cantidad (o peso, según el servicio). Si una guía tiene varias líneas del mismo servicio

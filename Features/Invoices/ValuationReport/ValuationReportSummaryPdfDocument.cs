@@ -176,6 +176,42 @@ public class ValuationReportSummaryPdfDocument : IDocument
             }
             table.Cell().Element(TotalCellStyle).AlignRight().Text(_pivot.GrandTotal.ToString("N2"));
 
+            // Fila vacía de separación (baja altura) y bloque de valorización con la tarifa del cliente.
+            table.Cell().ColumnSpan((uint)(_pivot.Services.Count + 5)).Height(8);
+
+            table.Cell().Element(SummaryCellStyle).Text("Cantidad total").Bold();
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+            foreach (var service in _pivot.Services)
+            {
+                var quantity = _pivot.ColumnTotals.GetValueOrDefault(service.ServiceItemId);
+                table.Cell().Element(SummaryCellStyle).AlignRight().Text(quantity.ToString("N2"));
+            }
+            table.Cell().Element(SummaryCellStyle).AlignRight().Text(_pivot.GrandTotal.ToString("N2")).Bold();
+
+            table.Cell().Element(SummaryCellStyle).Text("Precio unitario").Bold();
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+            foreach (var service in _pivot.Services)
+            {
+                var unitPrice = _pivot.ColumnUnitPrices.GetValueOrDefault(service.ServiceItemId);
+                table.Cell().Element(SummaryCellStyle).AlignRight().Text(unitPrice is decimal price ? price.ToString("N2") : "—");
+            }
+            table.Cell().Element(SummaryCellStyle).Text(string.Empty);
+
+            table.Cell().Element(TotalCellStyle).Text("Importe");
+            table.Cell().Element(TotalCellStyle).Text(string.Empty);
+            table.Cell().Element(TotalCellStyle).Text(string.Empty);
+            table.Cell().Element(TotalCellStyle).Text(string.Empty);
+            foreach (var service in _pivot.Services)
+            {
+                var amount = _pivot.ColumnAmounts.GetValueOrDefault(service.ServiceItemId);
+                table.Cell().Element(TotalCellStyle).AlignRight().Text(amount.ToString("N2"));
+            }
+            table.Cell().Element(TotalCellStyle).AlignRight().Text(_pivot.GrandAmount.ToString("N2"));
+
             static IContainer CellStyle(IContainer c) =>
                 c.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(3).PaddingHorizontal(4);
 
@@ -184,6 +220,9 @@ public class ValuationReportSummaryPdfDocument : IDocument
                  .Background(Colors.Grey.Lighten3)
                  .BorderTop(1).BorderColor(Colors.Grey.Darken1)
                  .PaddingVertical(4).PaddingHorizontal(4);
+
+            static IContainer SummaryCellStyle(IContainer c) =>
+                c.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(3).PaddingHorizontal(4);
         });
     }
 

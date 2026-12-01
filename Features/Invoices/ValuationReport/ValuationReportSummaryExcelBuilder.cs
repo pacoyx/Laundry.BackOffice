@@ -35,7 +35,10 @@ public static class ValuationReportSummaryExcelBuilder
         var headerRow = infoRow + 1;
         WriteHeader(sheet, pivot, headerRow);
         var lastDataRow = WriteRows(sheet, pivot, headerRow + 1);
-        WriteTotalsRow(sheet, pivot, lastDataRow + 1);
+        var totalsRow = lastDataRow + 1;
+        WriteTotalsRow(sheet, pivot, totalsRow);
+        // Una fila en blanco de separación y luego el bloque de valorización.
+        WriteValuationRows(sheet, pivot, totalsRow + 2);
 
         sheet.SheetView.FreezeRows(headerRow);
         sheet.Columns().AdjustToContents();
@@ -149,5 +152,66 @@ public static class ValuationReportSummaryExcelBuilder
         grandTotalCell.Style.NumberFormat.Format = "#,##0.00";
         grandTotalCell.Style.Font.Bold = true;
         grandTotalCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+    }
+
+    // Cantidad total / Precio unitario (tarifa del cliente) / Importe, debajo de la fila TOTAL.
+    private static void WriteValuationRows(IXLWorksheet sheet, ValuationReportPivotDto pivot, int startRow)
+    {
+        var quantityRow = startRow;
+        var priceRow = startRow + 1;
+        var amountRow = startRow + 2;
+
+        sheet.Cell(quantityRow, 1).Value = "Cantidad total";
+        sheet.Cell(quantityRow, 1).Style.Font.Bold = true;
+        sheet.Cell(priceRow, 1).Value = "Precio unitario";
+        sheet.Cell(priceRow, 1).Style.Font.Bold = true;
+
+        var amountLabelCell = sheet.Cell(amountRow, 1);
+        amountLabelCell.Value = "Importe";
+        amountLabelCell.Style.Font.Bold = true;
+        amountLabelCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+        sheet.Cell(amountRow, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+        sheet.Cell(amountRow, SiteColumn).Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+        sheet.Cell(amountRow, AreaColumn).Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+
+        var column = FirstServiceColumn;
+        foreach (var service in pivot.Services)
+        {
+            var quantityCell = sheet.Cell(quantityRow, column);
+            quantityCell.Value = pivot.ColumnTotals.GetValueOrDefault(service.ServiceItemId);
+            quantityCell.Style.NumberFormat.Format = "#,##0.00";
+
+            var priceCell = sheet.Cell(priceRow, column);
+            var unitPrice = pivot.ColumnUnitPrices.GetValueOrDefault(service.ServiceItemId);
+            if (unitPrice is decimal price)
+            {
+                priceCell.Value = price;
+                priceCell.Style.NumberFormat.Format = "#,##0.00";
+            }
+            else
+            {
+                priceCell.Value = "—";
+                priceCell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+            }
+
+            var amountCell = sheet.Cell(amountRow, column);
+            amountCell.Value = pivot.ColumnAmounts.GetValueOrDefault(service.ServiceItemId);
+            amountCell.Style.NumberFormat.Format = "#,##0.00";
+            amountCell.Style.Font.Bold = true;
+            amountCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+
+            column++;
+        }
+
+        var grandQuantityCell = sheet.Cell(quantityRow, column);
+        grandQuantityCell.Value = pivot.GrandTotal;
+        grandQuantityCell.Style.NumberFormat.Format = "#,##0.00";
+        grandQuantityCell.Style.Font.Bold = true;
+
+        var grandAmountCell = sheet.Cell(amountRow, column);
+        grandAmountCell.Value = pivot.GrandAmount;
+        grandAmountCell.Style.NumberFormat.Format = "#,##0.00";
+        grandAmountCell.Style.Font.Bold = true;
+        grandAmountCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
     }
 }

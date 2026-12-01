@@ -65,6 +65,14 @@ public sealed class ValuationReportPivotDto
     public Dictionary<int, decimal> ColumnTotals { get; set; } = new();
 
     public decimal GrandTotal { get; set; }
+
+    // Precio unitario de la tarifa del cliente por servicio (null si el servicio no está tarifado o su precio es 0).
+    public Dictionary<int, decimal?> ColumnUnitPrices { get; set; } = new();
+
+    // Importe por servicio = ColumnTotals × ColumnUnitPrices (redondeado a 2 decimales; 0 si no hay precio).
+    public Dictionary<int, decimal> ColumnAmounts { get; set; } = new();
+
+    public decimal GrandAmount { get; set; }
 }
 
 public sealed class ValuationReportResponse
