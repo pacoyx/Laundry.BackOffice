@@ -99,6 +99,27 @@ public class PickupGuideReceiptPdfDocument : IDocument
                 });
             });
 
+            // Sede y área solo si la guía las tiene (clientes sin sedes no muestran la fila).
+            if (_guide.CustomerSite is not null)
+            {
+                column.Item().PaddingTop(3).Row(row =>
+                {
+                    row.RelativeItem().Text(text =>
+                    {
+                        text.Span("Sede: ").Bold();
+                        text.Span(_guide.CustomerSite.Name);
+                    });
+                    row.RelativeItem().Text(text =>
+                    {
+                        if (_guide.CustomerArea is not null)
+                        {
+                            text.Span("Área: ").Bold();
+                            text.Span(_guide.CustomerArea.Name);
+                        }
+                    });
+                });
+            }
+
             column.Item().PaddingTop(3).Row(row =>
             {
                 row.RelativeItem().Text(text =>

@@ -27,6 +27,8 @@ public class PickupGuideReceiptPdfService : IPickupGuideReceiptPdfService
             .Include(x => x.Customer).ThenInclude(c => c.BillingProfile)
             .Include(x => x.Employee)
             .Include(x => x.Vehicle)
+            .Include(x => x.CustomerSite)
+            .Include(x => x.CustomerArea)
             .Include(x => x.Details).ThenInclude(d => d.ServiceItem)
             .FirstOrDefaultAsync(x => x.Id == pickupGuideId, cancellationToken);
 
