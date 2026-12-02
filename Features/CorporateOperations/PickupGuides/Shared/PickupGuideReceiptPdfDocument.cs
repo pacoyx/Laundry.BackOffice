@@ -291,6 +291,10 @@ public class PickupGuideReceiptPdfDocument : IDocument
                             }
                         });
                     }
+                    else
+                    {
+                        revColumn.Item().PaddingTop(6).Text("Sin cambios en los ítems.").Italic().FontSize(8.5f);
+                    }
                 });
             }
         });

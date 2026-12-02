@@ -6,8 +6,9 @@ public class CreatePickupGuideRevisionValidator : AbstractValidator<CreatePickup
     {
         RuleFor(x => x.EmployeeId).GreaterThan(0);
         RuleFor(x => x.Observation).MaximumLength(500);
-        RuleFor(x => x.Details).NotEmpty()
-            .WithMessage("La revisión debe incluir al menos un detalle corregido.");
+        // Details puede venir vacío: una revisión "conforme" sin cambios en los ítems sirve para dejar
+        // observación y fotos de evidencia (las fotos se suben después de crear la revisión).
+        RuleFor(x => x.Details).NotNull();
 
         RuleForEach(x => x.Details).ChildRules(detail =>
         {
