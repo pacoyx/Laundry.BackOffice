@@ -25,7 +25,16 @@ public class CancelPurchaseInvoiceService : ICancelPurchaseInvoiceService
             return new CancelPurchaseInvoiceResult { Error = "La compra ya se encuentra anulada." };
         }
 
-        if (purchaseInvoice.AmountPaid > 0)
+        // En una compra al contado el único pago es el automático que se creó al registrarla: al anularla
+        // se quita ese pago. Si tiene otros pagos (manuales), se sigue bloqueando la anulación.
+        var payments = await _context.PurchaseInvoicePayments
+            .Where(p => p.PurchaseInvoiceId == purchaseInvoiceId)
+            .ToListAsync();
+        var onlyAutoCashPayments = PurchaseInvoiceCashPayment.IsCash(purchaseInvoice.TypePayment)
+            && payments.Count > 0
+            && payments.All(p => p.Observation == PurchaseInvoiceCashPayment.AutoPaymentObservation);
+
+        if (purchaseInvoice.AmountPaid > 0 && !onlyAutoCashPayments)
         {
             return new CancelPurchaseInvoiceResult { Error = "No se puede anular una compra que ya tiene pagos registrados." };
         }
@@ -33,6 +42,13 @@ public class CancelPurchaseInvoiceService : ICancelPurchaseInvoiceService
         // Anular la compra y revertir su ingreso al almacén van juntos: si no se puede revertir (porque los
         // productos ya se consumieron o transfirieron), la compra no se anula.
         await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        if (onlyAutoCashPayments)
+        {
+            _context.PurchaseInvoicePayments.RemoveRange(payments);
+            purchaseInvoice.AmountPaid = 0;
+            purchaseInvoice.Balance = purchaseInvoice.Total;
+        }
 
         purchaseInvoice.PaymentStatus = PurchaseInvoiceStatus.Cancelled;
         await _context.SaveChangesAsync();

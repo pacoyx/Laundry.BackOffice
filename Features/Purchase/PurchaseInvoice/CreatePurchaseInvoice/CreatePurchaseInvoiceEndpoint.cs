@@ -28,6 +28,16 @@ public static class CreatePurchaseInvoiceEndpoint
                     Message = ex.Message
                 });
             }
+            catch (PurchaseInvoicePaymentException ex)
+            {
+                // No se pudo armar el pago automático de la compra al contado: la compra no se guardó.
+                return Results.BadRequest(new ApiResponse<object>
+                {
+                    Success = false,
+                    StatusCode = StatusCodes.Status400BadRequest,
+                    Message = ex.Message
+                });
+            }
             catch (InventoryException ex)
             {
                 // Error de inventario (almacén inválido, producto que no controla stock, etc.): la compra no se guardó.

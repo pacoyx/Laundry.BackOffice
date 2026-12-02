@@ -33,6 +33,15 @@ public class CreatePurchaseInvoiceService : ICreatePurchaseInvoiceService
         }
 
 
+        // Compra al contado: se paga en el acto, así que se registra su pago automáticamente.
+        int? cashPaymentMethodId = null;
+        if (PurchaseInvoiceCashPayment.IsCash(request.TypePayment) && request.Total > 0)
+        {
+            cashPaymentMethodId = await PurchaseInvoiceCashPayment.ResolvePaymentMethodIdAsync(_context, request.PaymentMethod)
+                ?? throw new PurchaseInvoicePaymentException(
+                    $"No se encontró un medio de pago activo equivalente a \"{request.PaymentMethod}\" para registrar el pago de la compra al contado.");
+        }
+
         // Convert the incoming date to UTC and then to the desired timezone
         // var invoiceIssueDateUnspecified = DateTime.SpecifyKind(request.InvoiceIssueDate, DateTimeKind.Unspecified);
         // var invoiceIssueDateUtc = TimeZoneInfo.ConvertTimeToUtc(invoiceIssueDateUnspecified, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"));
@@ -84,6 +93,14 @@ public class CreatePurchaseInvoiceService : ICreatePurchaseInvoiceService
 
         await _context.PurchaseInvoices.AddAsync(purchaseInvoice);
         await _context.SaveChangesAsync();
+
+        if (cashPaymentMethodId.HasValue)
+        {
+            var payment = PurchaseInvoiceCashPayment.BuildPayment(purchaseInvoice, cashPaymentMethodId.Value, request.InvoiceIssueDate);
+            PurchaseInvoicePaymentRules.Apply(purchaseInvoice, payment.Amount);
+            await _context.PurchaseInvoicePayments.AddAsync(payment);
+            await _context.SaveChangesAsync();
+        }
 
         if (request.WarehouseId.HasValue)
         {
