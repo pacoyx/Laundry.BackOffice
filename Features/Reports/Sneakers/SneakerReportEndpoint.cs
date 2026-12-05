@@ -32,7 +32,10 @@ public static class SneakerReportEndpoint
             if (!validation.IsValid)
                 return Results.BadRequest(validation.Errors.Select(e => e.ErrorMessage));
 
-            var query = db.SneakerDetails.AsNoTracking().AsQueryable();
+            // Sin guías anuladas (CancelWorkGuide) ni ítems anulados (CancelItemWorkGuide): ambos quedan con EstadoRegistro "I".
+            var query = db.SneakerDetails.AsNoTracking()
+                .Where(s => s.WorkGuideDetail.EstadoRegistro != "I"
+                         && s.WorkGuideDetail.WorkGuideMain!.EstadoRegistro != "I");
 
             if (filter.DateFrom.HasValue)
                 query = query.Where(s => s.WorkGuideDetail.WorkGuideMain!.FechaOperacion.Date >= filter.DateFrom.Value.Date);
