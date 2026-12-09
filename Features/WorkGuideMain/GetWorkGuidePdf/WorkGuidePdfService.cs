@@ -1,11 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 
 public class WorkGuidePdfService : IWorkGuidePdfService
 {
     // Lado mayor de las fotos: suficiente para el ancho de 80 mm del recibo sin inflar el PDF.
     private const int PhotoMaxSide = 800;
     private const int PhotoQuality = 75;
+    // Resolucion del PNG: ~690 px de ancho para el rollo de 80 mm (legible en WhatsApp sin inflar el archivo).
+    private const int PngDpi = 220;
 
     private readonly RecepcionDbContext _db;
     private readonly IFileStorageService _storage;
@@ -27,7 +30,7 @@ public class WorkGuidePdfService : IWorkGuidePdfService
         _logger = logger;
     }
 
-    public async Task<WorkGuidePdfResult?> GenerateAsync(int workGuideId, CancellationToken cancellationToken = default)
+    public async Task<WorkGuidePdfResult?> GenerateAsync(int workGuideId, WorkGuideDocumentFormat format = WorkGuideDocumentFormat.Pdf, CancellationToken cancellationToken = default)
     {
         var workGuide = await _db.WorkGuideMains
             .AsNoTracking()
@@ -52,9 +55,21 @@ public class WorkGuidePdfService : IWorkGuidePdfService
         }
 
         var document = new WorkGuidePdfDocument(ticket, header, photos);
-        var fileName = $"guia-{ticket.SerieGuia}-{ticket.NumeroGuia}.pdf";
+        var baseName = $"guia-{ticket.SerieGuia}-{ticket.NumeroGuia}";
 
-        return new WorkGuidePdfResult(document.GeneratePdf(), fileName);
+        if (format == WorkGuideDocumentFormat.Png)
+        {
+            // La pagina es continua (un solo rollo de 80 mm), asi que sale una sola imagen.
+            var png = document.GenerateImages(new ImageGenerationSettings
+            {
+                ImageFormat = ImageFormat.Png,
+                RasterDpi = PngDpi
+            }).First();
+
+            return new WorkGuidePdfResult(png, $"{baseName}.png", "image/png");
+        }
+
+        return new WorkGuidePdfResult(document.GeneratePdf(), $"{baseName}.pdf", "application/pdf");
     }
 
     private async Task<List<WorkGuidePdfPhoto>> LoadPhotosAsync(int workGuideId, CancellationToken cancellationToken)

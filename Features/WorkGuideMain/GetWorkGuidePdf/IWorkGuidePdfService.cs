@@ -1,9 +1,15 @@
 public interface IWorkGuidePdfService
 {
     /// <summary>
-    /// Genera el PDF de la guia de trabajo (ticket + anexo de fotos). Devuelve null si la guia no existe.
+    /// Genera el documento de la guia de trabajo (ticket + anexo de fotos) en PDF o PNG. Devuelve null si la guia no existe.
     /// </summary>
-    Task<WorkGuidePdfResult?> GenerateAsync(int workGuideId, CancellationToken cancellationToken = default);
+    Task<WorkGuidePdfResult?> GenerateAsync(int workGuideId, WorkGuideDocumentFormat format = WorkGuideDocumentFormat.Pdf, CancellationToken cancellationToken = default);
 }
 
-public sealed record WorkGuidePdfResult(byte[] Content, string FileName);
+public enum WorkGuideDocumentFormat
+{
+    Pdf,
+    Png
+}
+
+public sealed record WorkGuidePdfResult(byte[] Content, string FileName, string ContentType);
