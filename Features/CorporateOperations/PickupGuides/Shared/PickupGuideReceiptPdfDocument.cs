@@ -196,15 +196,14 @@ public class PickupGuideReceiptPdfDocument : IDocument
                     columns.RelativeColumn(3f);
                     columns.RelativeColumn(1.3f);
                     columns.RelativeColumn(1.3f);
-                    columns.RelativeColumn(1.4f);
                 });
 
+                // La constancia se envía al cliente: solo cantidades/pesos, sin importes.
                 table.Header(header =>
                 {
                     header.Cell().Element(HeaderCellStyle).Text("Servicio");
                     header.Cell().Element(HeaderCellStyle).AlignRight().Text("Cantidad Declarada");
                     header.Cell().Element(HeaderCellStyle).AlignRight().Text("Peso Declarado");
-                    header.Cell().Element(HeaderCellStyle).AlignRight().Text("Importe");
                 });
 
                 // Los ítems agregados durante una revisión no formaban parte del recojo inicial;
@@ -215,12 +214,10 @@ public class PickupGuideReceiptPdfDocument : IDocument
                     var originalQuantity = _originalQuantityByDetailId.TryGetValue(detail.Id, out var value)
                         ? value
                         : (isPricedByWeight ? detail.Weight ?? 0 : detail.Quantity);
-                    var originalAmount = originalQuantity * detail.UnitPrice;
 
                     table.Cell().Element(CellStyle).Text(detail.ServiceItem.Name);
                     table.Cell().Element(CellStyle).AlignRight().Text(isPricedByWeight ? "-" : originalQuantity.ToString("N2"));
                     table.Cell().Element(CellStyle).AlignRight().Text(isPricedByWeight ? $"{originalQuantity:N2} kg" : "-");
-                    table.Cell().Element(CellStyle).AlignRight().Text(originalAmount.ToString("N2"));
                 }
             });
         });
@@ -313,7 +310,6 @@ public class PickupGuideReceiptPdfDocument : IDocument
                     columns.RelativeColumn(3f);
                     columns.RelativeColumn(1.3f);
                     columns.RelativeColumn(1.3f);
-                    columns.RelativeColumn(1.4f);
                 });
 
                 table.Header(header =>
@@ -321,7 +317,6 @@ public class PickupGuideReceiptPdfDocument : IDocument
                     header.Cell().Element(HeaderCellStyle).Text("Servicio");
                     header.Cell().Element(HeaderCellStyle).AlignRight().Text("Cantidad Final");
                     header.Cell().Element(HeaderCellStyle).AlignRight().Text("Peso Final");
-                    header.Cell().Element(HeaderCellStyle).AlignRight().Text("Importe Final");
                 });
 
                 foreach (var detail in _guide.Details)
@@ -331,14 +326,7 @@ public class PickupGuideReceiptPdfDocument : IDocument
                     table.Cell().Element(CellStyle).Text(detail.ServiceItem.Name);
                     table.Cell().Element(CellStyle).AlignRight().Text(isPricedByWeight ? "-" : detail.Quantity.ToString("N2"));
                     table.Cell().Element(CellStyle).AlignRight().Text(isPricedByWeight ? $"{detail.Weight:N2} kg" : "-");
-                    table.Cell().Element(CellStyle).AlignRight().Text(detail.Total.ToString("N2"));
                 }
-            });
-
-            column.Item().PaddingTop(8).AlignRight().Text(text =>
-            {
-                text.Span("Total: ").Bold();
-                text.Span(_guide.TotalAmount.ToString("N2"));
             });
         });
     }
