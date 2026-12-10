@@ -34,6 +34,14 @@ public class OverdueInvoiceReminderService : IOverdueInvoiceReminderService
             .Where(x => x.DueDate < today && x.Balance > 0 && x.Status != InvoiceStatus.Cancelled && !x.ReminderSuppressed)
             .ToListAsync(cancellationToken);
 
+        // Copia oculta (BCC) al correo de la empresa activa (mismo criterio que PickupGuideEmailDispatcher).
+        var companyEmail = (await _db.Companies
+            .AsNoTracking()
+            .Where(c => c.Status == "A")
+            .OrderBy(c => c.Id)
+            .Select(c => c.Email)
+            .FirstOrDefaultAsync(cancellationToken))?.Trim();
+
         foreach (var group in overdueInvoices.GroupBy(x => x.CustomerId))
         {
             var customer = group.First().Customer;
@@ -69,7 +77,13 @@ public class OverdueInvoiceReminderService : IOverdueInvoiceReminderService
                     try
                     {
                         var (subject, body) = BuildEmail(config, customer, invoices, today);
-                        var message = new EmailMessage(recipients, subject, body, Array.Empty<EmailAttachment>());
+                        var companyCopy = GetCompanyCopyAddress(companyEmail, recipients);
+                        var message = new EmailMessage(
+                            recipients,
+                            subject,
+                            body,
+                            Array.Empty<EmailAttachment>(),
+                            companyCopy is null ? null : new[] { companyCopy });
                         await _emailService.SendAsync(message, EmailOperationCodes.Collections, cancellationToken);
                     }
                     catch (Exception ex)
@@ -170,6 +184,19 @@ public class OverdueInvoiceReminderService : IOverdueInvoiceReminderService
             .Replace("{SignaturePhone}", config.SignaturePhone);
 
         return (Resolve(config.SubjectTemplate), Resolve(config.BodyTemplate));
+    }
+
+    /// <summary>
+    /// Null si la empresa no tiene correo, si no es válido o si ya es uno de los destinatarios.
+    /// </summary>
+    private static string? GetCompanyCopyAddress(string? companyEmail, List<string> recipients)
+    {
+        if (string.IsNullOrWhiteSpace(companyEmail) || !System.Net.Mail.MailAddress.TryCreate(companyEmail, out _))
+        {
+            return null;
+        }
+
+        return recipients.Any(r => string.Equals(r.Trim(), companyEmail, StringComparison.OrdinalIgnoreCase)) ? null : companyEmail;
     }
 
     private static string BuildInvoiceListHtml(List<Invoice> invoices, DateTime today)
