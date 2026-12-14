@@ -65,7 +65,7 @@ public static class ConfirmWebOrderEndpoint
                 SerieGuia = numbersDocument.SerieDoc,
                 NumeroGuia = numbersDocument.NumberDoc.ToString(),
                 FechaOperacion = now,
-                FechaHoraEntrega = now.AddDays(2),
+                FechaHoraEntrega = DeliveryDateCalculator.Calcular(now),
                 MensajeAlertas = "",
                 Observaciones = "Generada desde pedido web " + webOrder.OrderNumber,
                 TipoPago = "SP",

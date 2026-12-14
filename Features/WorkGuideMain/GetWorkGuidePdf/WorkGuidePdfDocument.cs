@@ -98,7 +98,7 @@ public class WorkGuidePdfDocument : IDocument
                 text.Span($"  FECHA: {FormatDateTime(_job.FechaOperacion)}");
             });
             column.Item().Text($"CLIENTE: {_job.Cliente} / {FormatPhone(_job.TelefonoContacto)}");
-            column.Item().Text($"ENTREGA:  {FormatDateTime(_job.FechaHoraEntrega)}");
+            column.Item().Text($"ENTREGA:  {_job.FechaHoraEntrega.ToString("dd/MM/yyyy", Culture)} DESPUES DE 12PM");
             column.Item().Text($"CAJA:     {_job.Usuario}");
             column.Item().Element(BlankLine);
 

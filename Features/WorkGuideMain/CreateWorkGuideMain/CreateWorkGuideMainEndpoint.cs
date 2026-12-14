@@ -57,7 +57,7 @@ public static class CreateWorkGuideMainEndpoint
                 SerieGuia = numbersDocument.SerieDoc,
                 NumeroGuia = numbersDocument.NumberDoc.ToString(), //wgmCreateDto.NumeroGuia,
                 FechaOperacion = fechaOperacion,
-                FechaHoraEntrega = fechaOperacion.AddDays(2), // Add 2 days to the current date
+                FechaHoraEntrega = DeliveryDateCalculator.Calcular(fechaOperacion),
                 MensajeAlertas = wgmCreateDto.MensajeAlertas,
                 Observaciones = wgmCreateDto.Observaciones,
                 TipoPago = wgmCreateDto.TipoPago,
