@@ -75,6 +75,7 @@ public class AnthropicLlmClient : ILlmClient
                         ["tool_use_id"] = toolResult.ToolUseId,
                         ["content"] = toolResult.Content
                     },
+                    ChatOpaqueBlock opaque => JsonNode.Parse(opaque.RawJson),
                     _ => throw new InvalidOperationException($"Tipo de bloque no soportado: {block.GetType().Name}")
                 });
             }
@@ -100,6 +101,11 @@ public class AnthropicLlmClient : ILlmClient
             ["system"] = systemPrompt,
             ["messages"] = messagesArray
         };
+
+        if (!string.IsNullOrWhiteSpace(_settings.Effort))
+        {
+            body["output_config"] = new JsonObject { ["effort"] = _settings.Effort };
+        }
 
         if (toolsArray.Count > 0)
         {
@@ -130,6 +136,12 @@ public class AnthropicLlmClient : ILlmClient
                         contentEl.GetProperty("id").GetString() ?? string.Empty,
                         contentEl.GetProperty("name").GetString() ?? string.Empty,
                         contentEl.GetProperty("input").GetRawText()));
+                    break;
+                // Haiku 5.5 razona por defecto: estos bloques se devuelven sin cambios junto
+                // al tool_use en la siguiente llamada del mismo turno.
+                case "thinking":
+                case "redacted_thinking":
+                    blocks.Add(new ChatOpaqueBlock(contentEl.GetRawText()));
                     break;
             }
         }

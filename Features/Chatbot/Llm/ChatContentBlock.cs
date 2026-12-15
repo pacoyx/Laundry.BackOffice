@@ -9,6 +9,10 @@ public sealed record ChatToolUseBlock(string Id, string Name, string InputJson) 
 
 public sealed record ChatToolResultBlock(string ToolUseId, string Content) : ChatContentBlock;
 
+// Bloque del proveedor que no se interpreta pero debe devolverse tal cual en el mismo turno
+// (por ejemplo los bloques "thinking" de Anthropic junto a un tool_use). Guarda el JSON crudo.
+public sealed record ChatOpaqueBlock(string RawJson) : ChatContentBlock;
+
 public sealed record LlmMessage(string Role, List<ChatContentBlock> Content)
 {
     public static LlmMessage User(string text) => new("user", new List<ChatContentBlock> { new ChatTextBlock(text) });
