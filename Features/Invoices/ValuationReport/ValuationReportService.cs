@@ -7,17 +7,21 @@ public class ValuationReportService : IValuationReportService
     private readonly IFileStorageService _storage;
     private readonly IImageCompressor _imageCompressor;
     private readonly ICompanyProfileService _companyProfileService;
+    private readonly decimal _igvRate;
 
     public ValuationReportService(
         RecepcionDbContext db,
         IFileStorageService storage,
         IImageCompressor imageCompressor,
-        ICompanyProfileService companyProfileService)
+        ICompanyProfileService companyProfileService,
+        Microsoft.Extensions.Options.IOptions<InvoiceSettings> invoiceSettings)
     {
         _db = db;
         _storage = storage;
         _imageCompressor = imageCompressor;
         _companyProfileService = companyProfileService;
+        // Misma tasa que la facturación; 18% si no está configurada (mismo criterio que SaleService).
+        _igvRate = invoiceSettings.Value.IgvRate > 0 ? invoiceSettings.Value.IgvRate : 0.18m;
     }
 
     public async Task<ValuationReportResponse> GetDataAsync(ValuationReportFilter filter, CancellationToken cancellationToken = default)
@@ -241,7 +245,7 @@ public class ValuationReportService : IValuationReportService
     {
         var pivot = BuildPivot(guides);
         var unitPrices = await LoadTariffUnitPricesAsync(filter, cancellationToken);
-        ApplyPricing(pivot, unitPrices);
+        ApplyPricing(pivot, unitPrices, _igvRate);
         return pivot;
     }
 
@@ -291,7 +295,7 @@ public class ValuationReportService : IValuationReportService
             .ToDictionary(g => g.Key, g => g.First().UnitPrice);
     }
 
-    private static void ApplyPricing(ValuationReportPivotDto pivot, Dictionary<int, decimal> unitPrices)
+    private static void ApplyPricing(ValuationReportPivotDto pivot, Dictionary<int, decimal> unitPrices, decimal igvRate)
     {
         pivot.ColumnUnitPrices = new Dictionary<int, decimal?>();
         pivot.ColumnAmounts = new Dictionary<int, decimal>();
@@ -308,6 +312,9 @@ public class ValuationReportService : IValuationReportService
         }
 
         pivot.GrandAmount = pivot.ColumnAmounts.Values.Sum();
+        pivot.IgvRate = igvRate;
+        pivot.IgvAmount = Math.Round(pivot.GrandAmount * igvRate, 2, MidpointRounding.AwayFromZero);
+        pivot.TotalWithIgv = pivot.GrandAmount + pivot.IgvAmount;
     }
 
     // Pivote: una fila por guía (fecha + número de guía física), columnas = servicio, valor =

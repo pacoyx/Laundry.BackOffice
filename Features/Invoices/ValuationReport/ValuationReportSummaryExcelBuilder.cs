@@ -213,5 +213,34 @@ public static class ValuationReportSummaryExcelBuilder
         grandAmountCell.Style.NumberFormat.Format = "#,##0.00";
         grandAmountCell.Style.Font.Bold = true;
         grandAmountCell.Style.Fill.BackgroundColor = XLColor.FromHtml("#D9D9D9");
+
+        // IGV y total (importe + IGV): solo en la columna de total, debajo del importe.
+        var totalColumn = column;
+        var igvRow = amountRow + 1;
+        var totalRow = amountRow + 2;
+
+        var igvLabelCell = sheet.Cell(igvRow, 1);
+        igvLabelCell.Value = $"IGV ({pivot.IgvRate * 100:0.##}%)";
+        igvLabelCell.Style.Font.Bold = true;
+
+        var igvAmountCell = sheet.Cell(igvRow, totalColumn);
+        igvAmountCell.Value = pivot.IgvAmount;
+        igvAmountCell.Style.NumberFormat.Format = "#,##0.00";
+        igvAmountCell.Style.Font.Bold = true;
+
+        var totalLabelCell = sheet.Cell(totalRow, 1);
+        totalLabelCell.Value = "Total (Importe + IGV)";
+        totalLabelCell.Style.Font.Bold = true;
+
+        var totalAmountCell = sheet.Cell(totalRow, totalColumn);
+        totalAmountCell.Value = pivot.TotalWithIgv;
+        totalAmountCell.Style.NumberFormat.Format = "#,##0.00";
+        totalAmountCell.Style.Font.Bold = true;
+
+        foreach (var cell in new[] { totalLabelCell, totalAmountCell })
+        {
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#BDD7EE");
+        }
+        sheet.Range(totalRow, 1, totalRow, totalColumn).Style.Border.TopBorder = XLBorderStyleValues.Thin;
     }
 }

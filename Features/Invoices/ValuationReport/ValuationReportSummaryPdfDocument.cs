@@ -212,6 +212,22 @@ public class ValuationReportSummaryPdfDocument : IDocument
             }
             table.Cell().Element(TotalCellStyle).AlignRight().Text(_pivot.GrandAmount.ToString("N2"));
 
+            // IGV y total (importe + IGV): etiqueta a la izquierda, monto en la columna de total.
+            var labelSpan = (uint)(_pivot.Services.Count + 4);
+
+            table.Cell().ColumnSpan(labelSpan).Element(SummaryCellStyle)
+                .Text($"IGV ({_pivot.IgvRate * 100:0.##}%)").Bold();
+            table.Cell().Element(SummaryCellStyle).AlignRight().Text(_pivot.IgvAmount.ToString("N2")).Bold();
+
+            table.Cell().ColumnSpan(labelSpan).Element(GrandTotalCellStyle).Text("TOTAL (Importe + IGV)");
+            table.Cell().Element(GrandTotalCellStyle).AlignRight().Text(_pivot.TotalWithIgv.ToString("N2"));
+
+            static IContainer GrandTotalCellStyle(IContainer c) =>
+                c.DefaultTextStyle(x => x.Bold())
+                 .Background(Colors.Blue.Lighten4)
+                 .BorderTop(1).BorderColor(Colors.Blue.Darken2)
+                 .PaddingVertical(4).PaddingHorizontal(4);
+
             static IContainer CellStyle(IContainer c) =>
                 c.BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).PaddingVertical(3).PaddingHorizontal(4);
 

@@ -73,6 +73,15 @@ public sealed class ValuationReportPivotDto
     public Dictionary<int, decimal> ColumnAmounts { get; set; } = new();
 
     public decimal GrandAmount { get; set; }
+
+    // Tasa de IGV (InvoiceSettings.IgvRate, p. ej. 0.18). GrandAmount es el subtotal sin IGV.
+    public decimal IgvRate { get; set; }
+
+    // IGV = GrandAmount × IgvRate (redondeado a 2 decimales).
+    public decimal IgvAmount { get; set; }
+
+    // Total = GrandAmount + IgvAmount.
+    public decimal TotalWithIgv { get; set; }
 }
 
 public sealed class ValuationReportResponse
