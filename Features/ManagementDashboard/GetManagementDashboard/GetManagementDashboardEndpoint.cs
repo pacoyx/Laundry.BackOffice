@@ -6,7 +6,7 @@ public static class GetManagementDashboardEndpoint
     {
         app.MapGet("/", async (RecepcionDbContext db) =>
         {
-            var today = DateTime.UtcNow.Date;
+            var today = PeruClock.Now.Date;
             var monthStart = new DateTime(today.Year, today.Month, 1);
             var monthEnd = monthStart.AddMonths(1);
 
@@ -95,9 +95,13 @@ public static class GetManagementDashboardEndpoint
             deliveryGuides.Count(x => x.EstadoSituacion == "E" || x.EstadoSituacion == "D")
         );
 
+        // Mismo criterio que los reportes de caja de recepción: el mes se toma por la fecha de
+        // la caja (no por FechaComprobante, que en cobros de saldo guarda la fecha de la guía).
         var paymentRows = await db.CashBoxDetails
             .AsNoTracking()
-            .Where(x => x.FechaComprobante >= monthStart && x.FechaComprobante < monthEnd && x.EstadoRegistro == "A")
+            .Where(x => x.EstadoRegistro == "A"
+                && x.CashBoxMain!.EstadoRegistro == "A"
+                && x.CashBoxMain.FechaCaja >= monthStart && x.CashBoxMain.FechaCaja < monthEnd)
             .Select(x => new { x.TipoPago, Amount = x.Importe + x.Adelanto })
             .ToListAsync();
 

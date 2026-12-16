@@ -120,7 +120,7 @@ public static class CreateCashBoxDetailEndpoint
                 TipoComprobante = "GS",
                 SerieComprobante = requestCashBoxDetailCreateDto.SerieComprobante,
                 NumComprobante = requestCashBoxDetailCreateDto.NumComprobante,
-                FechaComprobante = new DateTime(),
+                FechaComprobante = PeruClock.Now,
                 Importe = requestCashBoxDetailCreateDto.Importe,
                 Adelanto = 0,
                 TipoPago = requestCashBoxDetailCreateDto.TipoPago,

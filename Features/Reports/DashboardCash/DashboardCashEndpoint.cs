@@ -28,6 +28,7 @@ public static class DashboardCashEndpoint
                         .FirstOrDefault(),
                     Detalles = group
                         .SelectMany(g => g.CashBoxDetails!)
+                        .Where(detail => detail.EstadoRegistro == "A")
                         .GroupBy(detail => detail.TipoPago)
                         .Select(detailGroup => new
                         {

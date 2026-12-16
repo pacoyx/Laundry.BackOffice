@@ -21,6 +21,8 @@ public static class GetCashBoxResume
 
             var summary = await queryWithJoin
                 .SelectMany(c => c.cashBox.CashBoxDetails!, (c, d) => new { c, d })
+                // Los movimientos inactivos son originales reemplazados al dividir un pago.
+                .Where(x => x.d.EstadoRegistro == "A")
                 .GroupBy(x => new { x.d.CashBoxMainId, x.d.TipoPago })
                 .Select(g => new
                 {

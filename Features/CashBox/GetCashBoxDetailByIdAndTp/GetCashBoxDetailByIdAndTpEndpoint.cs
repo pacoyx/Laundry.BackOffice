@@ -32,7 +32,7 @@ public static class GetCashBoxDetailByIdAndTpEndpoint
 
             var cashBoxDetail = await db.CashBoxDetails.AsNoTracking()
                 .Include(cbd => cbd.Customer)
-                .Where(cbd => cbd.CashBoxMainId == cajaId && cbd.TipoPago == tp)
+                .Where(cbd => cbd.CashBoxMainId == cajaId && cbd.TipoPago == tp && cbd.EstadoRegistro == "A")
                 .ToListAsync();
             if (cashBoxDetail == null)
             {

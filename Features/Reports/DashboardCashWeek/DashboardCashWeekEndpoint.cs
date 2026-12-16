@@ -25,6 +25,7 @@ public static class DashboardCashWeekEndpoint
                     Fecha = group.Key,
                     Detalles = group
                         .SelectMany(g => g.CashBoxDetails!)
+                        .Where(detail => detail.EstadoRegistro == "A")
                         .GroupBy(detail => detail.TipoPago)
                         .Select(detailGroup => new
                         {
