@@ -45,7 +45,7 @@ public static class ChangePickupGuideStatusEndpoint
             // un fallo aquí no revierte el cambio de estado, queda trazado en EmailDeliveryStatus/LastEmailError.
             if (request.Status == PickupGuideStatus.Collected)
             {
-                await GenerateReceiptAndNotifyAsync(id, guide, db, pdfService, storage, emailService);
+                await PickupGuideReceiptGenerator.GenerateAndSendAsync(id, guide, db, pdfService, storage, emailService, isCorrection: false);
             }
 
             return Results.Ok(new ApiResponse<object>
@@ -60,60 +60,5 @@ public static class ChangePickupGuideStatusEndpoint
         .Produces<ApiResponse<object>>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound);
-    }
-
-    private static async Task GenerateReceiptAndNotifyAsync(
-        long guideId,
-        PickupGuide guide,
-        RecepcionDbContext db,
-        IPickupGuideReceiptPdfService pdfService,
-        IFileStorageService storage,
-        IEmailService emailService)
-    {
-        var now = TimeZoneInfo.ConvertTime(DateTime.Now, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"));
-        guide.LastEmailAttemptAt = now;
-
-        byte[] pdfBytes;
-        try
-        {
-            pdfBytes = await pdfService.GenerateAsync(guideId);
-
-            var existingCurrentPdfs = await db.PickupGuideAttachments
-                .Where(x => x.PickupGuideId == guideId && x.AttachmentType == PickupGuideAttachmentType.Pdf && x.IsCurrent)
-                .ToListAsync();
-            foreach (var old in existingCurrentPdfs)
-            {
-                old.IsCurrent = false;
-            }
-
-            var attachmentFileName = $"constancia-{guide.GuideNumber}.pdf";
-            using var pdfStream = new MemoryStream(pdfBytes);
-            var uploadResult = await storage.UploadAsync("PickupGuides", "Pdfs", guideId, attachmentFileName, "application/pdf", pdfStream);
-
-            await db.PickupGuideAttachments.AddAsync(new PickupGuideAttachment
-            {
-                PickupGuideId = guideId,
-                AttachmentType = PickupGuideAttachmentType.Pdf,
-                OriginalFileName = attachmentFileName,
-                StoredFileName = uploadResult.StoredFileName,
-                FilePath = uploadResult.FilePath,
-                ContentType = "application/pdf",
-                FileSize = uploadResult.FileSize,
-                IsCurrent = true,
-                CreatedAt = now
-            });
-        }
-        catch (Exception ex)
-        {
-            guide.EmailDeliveryStatus = PickupGuideEmailStatus.Failed;
-            guide.LastEmailError = ex.Message.Length > 1000 ? ex.Message[..1000] : ex.Message;
-            await db.SaveChangesAsync();
-            return;
-        }
-
-        await PickupGuideEmailDispatcher.SendReceiptEmailAsync(
-            guide, pdfBytes, $"constancia-{guide.GuideNumber}.pdf", "Se adjunta", db, emailService, now);
-
-        await db.SaveChangesAsync();
     }
 }

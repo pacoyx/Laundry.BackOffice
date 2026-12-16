@@ -10,7 +10,8 @@ internal static class PickupGuideEmailDispatcher
         string actionVerb,
         RecepcionDbContext db,
         IEmailService emailService,
-        DateTime now)
+        DateTime now,
+        bool isCorrection = false)
     {
         try
         {
@@ -28,10 +29,19 @@ internal static class PickupGuideEmailDispatcher
 
             var companyCopy = await GetCompanyCopyAddressAsync(db, recipients);
 
+            var subject = isCorrection
+                ? $"Constancia de Recojo corregida - {guide.GuideNumber}"
+                : $"Constancia de Recojo - {guide.GuideNumber}";
+            var body = isCorrection
+                ? $"<p>{actionVerb} la constancia de recojo <strong>{guide.GuideNumber}</strong> actualizada. " +
+                  "Se registró una revisión que modificó las cantidades; esta constancia reemplaza a la enviada anteriormente " +
+                  "e incluye el detalle de la revisión y sus fotos de evidencia.</p>"
+                : $"<p>{actionVerb} la constancia de recojo <strong>{guide.GuideNumber}</strong>.</p>";
+
             var message = new EmailMessage(
                 recipients,
-                $"Constancia de Recojo - {guide.GuideNumber}",
-                $"<p>{actionVerb} la constancia de recojo <strong>{guide.GuideNumber}</strong>.</p>",
+                subject,
+                body,
                 new[] { new EmailAttachment(attachmentFileName, pdfBytes, "application/pdf") },
                 companyCopy is null ? null : new[] { companyCopy }
             );

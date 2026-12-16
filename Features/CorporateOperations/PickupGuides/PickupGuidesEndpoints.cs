@@ -27,6 +27,7 @@ public static class PickupGuidesEndpoints
         group.MapDownloadPickupGuideRevisionPhoto();
 
         group.MapResendPickupGuideEmail();
+        group.MapSendCorrectedReceipt();
     }
 
     internal static string GetCustomerDisplayName(Customer customer) =>

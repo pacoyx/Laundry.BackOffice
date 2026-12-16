@@ -20,7 +20,7 @@ public class PickupGuideReceiptPdfService : IPickupGuideReceiptPdfService
         _companyProfileService = companyProfileService;
     }
 
-    public async Task<byte[]> GenerateAsync(long pickupGuideId, CancellationToken cancellationToken = default)
+    public async Task<byte[]> GenerateAsync(long pickupGuideId, bool includePhysicalGuidePhotos = false, CancellationToken cancellationToken = default)
     {
         var guide = await _db.PickupGuides
             .AsNoTracking()
@@ -54,6 +54,18 @@ public class PickupGuideReceiptPdfService : IPickupGuideReceiptPdfService
         {
             var bytes = await ReadAllBytesAsync(photoAttachment.FilePath, cancellationToken);
             photoImages.Add(_imageCompressor.CompressToJpeg(bytes));
+        }
+
+        var physicalGuideImages = new List<byte[]>();
+        if (includePhysicalGuidePhotos)
+        {
+            foreach (var physicalGuideAttachment in attachments
+                .Where(x => x.AttachmentType == PickupGuideAttachmentType.PhysicalGuidePhoto)
+                .OrderBy(x => x.CreatedAt))
+            {
+                var bytes = await ReadAllBytesAsync(physicalGuideAttachment.FilePath, cancellationToken);
+                physicalGuideImages.Add(_imageCompressor.CompressToJpeg(bytes));
+            }
         }
 
         var revisions = await _db.PickupGuideRevisions
@@ -90,7 +102,8 @@ public class PickupGuideReceiptPdfService : IPickupGuideReceiptPdfService
         var logoImage = await _companyProfileService.GetCompanyLogoBytesAsync(cancellationToken);
 
         var document = new PickupGuideReceiptPdfDocument(
-            guide, company?.NameComercial ?? string.Empty, logoImage, signatureImage, photoImages, revisionPdfData, originalQuantityByDetailId, addedItemDetailIds);
+            guide, company?.NameComercial ?? string.Empty, logoImage, signatureImage, photoImages, revisionPdfData, originalQuantityByDetailId, addedItemDetailIds,
+            physicalGuideImages);
         return document.GeneratePdf();
     }
 

@@ -26,11 +26,12 @@ public static class CreatePickupGuideRevisionEndpoint
                 return Results.NotFound("Guía no encontrada.");
             }
 
-            // La revisión de planta corrige cantidades mientras la guía sigue en Draft;
-            // una vez Collected, las cantidades quedan congeladas en la constancia emitida.
-            if (guide.Status != PickupGuideStatus.Draft)
+            // La revisión corrige cantidades en Draft, Collected o Processed. En Collected/Processed
+            // el cliente ya recibió la constancia: después de subir las fotos, el frontend llama a
+            // POST /{id}/corrected-receipt para generar y enviar la constancia corregida.
+            if (guide.Status is not (PickupGuideStatus.Draft or PickupGuideStatus.Collected or PickupGuideStatus.Processed))
             {
-                return Results.BadRequest(new[] { $"Solo se pueden registrar revisiones sobre guías en estado 'Draft'. Estado actual: '{guide.Status}'." });
+                return Results.BadRequest(new[] { $"Solo se pueden registrar revisiones sobre guías en estado Borrador, Recolectada o Procesada. Estado actual: '{guide.Status}'." });
             }
 
             var employeeExists = await db.Employees.AnyAsync(x => x.Id == request.EmployeeId && x.IsActive);

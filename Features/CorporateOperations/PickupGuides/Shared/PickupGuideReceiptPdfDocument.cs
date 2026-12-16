@@ -12,6 +12,7 @@ public class PickupGuideReceiptPdfDocument : IDocument
     private readonly List<PickupGuideRevisionPdfData> _revisions;
     private readonly Dictionary<long, decimal> _originalQuantityByDetailId;
     private readonly HashSet<long> _addedItemDetailIds;
+    private readonly List<byte[]> _physicalGuideImages;
     private readonly DateTime _generatedAt;
 
     public PickupGuideReceiptPdfDocument(
@@ -22,8 +23,10 @@ public class PickupGuideReceiptPdfDocument : IDocument
         List<byte[]> photoImages,
         List<PickupGuideRevisionPdfData> revisions,
         Dictionary<long, decimal> originalQuantityByDetailId,
-        HashSet<long> addedItemDetailIds)
+        HashSet<long> addedItemDetailIds,
+        List<byte[]>? physicalGuideImages = null)
     {
+        _physicalGuideImages = physicalGuideImages ?? new List<byte[]>();
         _guide = guide;
         _companyName = companyName;
         _logoImage = logoImage;
@@ -170,6 +173,11 @@ public class PickupGuideReceiptPdfDocument : IDocument
             }
 
             column.Item().PaddingTop(15).Element(ComposePickupEvidenceSection);
+
+            if (_physicalGuideImages.Count > 0)
+            {
+                column.Item().PaddingTop(15).Element(ComposePhysicalGuideEvidenceSection);
+            }
 
             if (_revisions.Any(r => r.PhotoImages.Count > 0))
             {
@@ -358,6 +366,22 @@ public class PickupGuideReceiptPdfDocument : IDocument
             {
                 column.Item().PaddingTop(10).Text("Firma de conformidad").Bold().FontSize(9);
                 column.Item().PaddingTop(5).Height(100).Width(200).Image(_signatureImage).FitArea();
+            }
+        });
+    }
+
+    // Foto de la guía física firmada (tomada en Pickup Mobile): se muestra grande, una por fila,
+    // para que el cliente pueda leer las cantidades que declaró al momento del recojo.
+    private void ComposePhysicalGuideEvidenceSection(IContainer container)
+    {
+        container.Column(column =>
+        {
+            column.Item().Text("EVIDENCIA: GUÍA FÍSICA DE RECOJO").Bold().FontSize(11);
+            column.Item().PaddingTop(2).Text($"Guía física N° {_guide.PhysicalGuideNumber}").FontSize(9);
+
+            foreach (var image in _physicalGuideImages)
+            {
+                column.Item().PaddingTop(6).Height(380).Image(image).FitArea();
             }
         });
     }

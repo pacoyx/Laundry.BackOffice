@@ -42,9 +42,11 @@ public static class UpdatePickupGuideEndpoint
                 return Results.NotFound("Guía no encontrada.");
             }
 
-            if (guide.Status is PickupGuideStatus.Invoiced or PickupGuideStatus.Cancelled)
+            // Solo en Draft: desde Collected el cliente ya tiene la constancia, y cualquier cambio de
+            // cantidades debe pasar por una revisión (queda trazado y se envía constancia corregida).
+            if (guide.Status != PickupGuideStatus.Draft)
             {
-                return Results.BadRequest(new[] { $"No se puede modificar una guía en estado '{guide.Status}'." });
+                return Results.BadRequest(new[] { $"Solo se pueden editar guías en estado Borrador. Para corregir cantidades registre una revisión. Estado actual: '{guide.Status}'." });
             }
 
             var guardResult = additionalGuard?.Invoke(guide);
